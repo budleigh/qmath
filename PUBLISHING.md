@@ -54,26 +54,35 @@ Run the automated pre-flight gate locally:
 
 ---
 
-## Stage 3 — Immutable Archive & Zenodo DOI
+## Stage 3 — Immutable Archive & Zenodo DOI (Automated)
 
-Each paper gets its **own** Zenodo deposit and DOI (rather than a single repo-wide GitHub→Zenodo webhook that bundles unrelated papers together).
+Each paper gets its **own** Zenodo deposit and DOI via the Zenodo Deposit REST API (automated by `scripts/publish_zenodo.py` and `.github/workflows/publish-zenodo.yml`).
 
-1. Build the standalone PDF and clean source/Lean/code archive into `dist/`:
-   ```bash
-   ./scripts/package_paper.sh <NNN>-<slug> v1.0.0
-   ```
-   This outputs:
-   - `dist/qmath-<NNN>-<slug>-v1.0.0.pdf` (renders inline in Zenodo's browser preview)
-   - `dist/qmath-<NNN>-<slug>-v1.0.0.zip` (excludes `.lake/`, `__pycache__/`, and LaTeX aux files)
-2. Create a new upload at [zenodo.org/uploads/new](https://zenodo.org/uploads/new):
-   - Attach **both** the standalone `.pdf` and the `.zip` archive.
-   - Populate title, creators, description, keywords, license, publication date, and related GitHub URL from `papers/<NNN>-<slug>/.zenodo.json`.
-   - Publish to mint a permanent, timestamped **DOI** (`10.5281/zenodo.<id>`).
-   - *(Optional automation)*: Once a Zenodo personal access token is configured, the same upload can be scripted against the Zenodo Deposit REST API using `.zenodo.json` directly.
-3. Record the minted DOI back in the repository and push:
-   - Add `doi: "10.5281/zenodo.<id>"` to `papers/<NNN>-<slug>/CITATION.cff`.
-   - Update the **Zenodo DOI** column in the root [README.md](README.md) catalog table.
-   - Tag the release cleanly if desired (e.g., `git tag <NNN>-v1.0.0 && git push origin <NNN>-v1.0.0`).
+### Automated Release (Recommended)
+
+Once `ZENODO_TOKEN` (a Zenodo Personal Access Token with `deposit:write` and `deposit:actions` scopes) is configured as a GitHub repository secret, releasing any paper is a single command:
+
+```bash
+git tag <NNN>-<slug>/v1.0.0
+git push origin <NNN>-<slug>/v1.0.0
+```
+
+*(Alternatively, trigger **Actions → Publish Paper to Zenodo → Run workflow** in GitHub; set `draft=true` to inspect the Zenodo draft before publishing, or `sandbox=true` to test against `sandbox.zenodo.org`.)*
+
+The workflow automatically:
+1. Runs the full pre-publication and Lean 4 standard-axiom gate (`./scripts/check_paper.sh <NNN>-<slug>`).
+2. Packages `dist/qmath-<NNN>-<slug>-v1.0.0.pdf` (inline Zenodo preview) and `dist/qmath-<NNN>-<slug>-v1.0.0.zip` (`.lake`-free archive) via `./scripts/package_paper.sh`.
+3. Uploads both artifacts and `papers/<NNN>-<slug>/.zenodo.json` metadata to Zenodo (automatically creating a new version under the same concept DOI if `CITATION.cff` already contains a Zenodo DOI) and mints the permanent DOI.
+4. Commits the minted DOI back into `papers/<NNN>-<slug>/CITATION.cff` and the root [README.md](README.md) catalog table, and publishes a matching GitHub Release with both artifacts and the DOI badge attached.
+
+### Manual CLI Fallback
+
+The same script can also be run locally:
+
+```bash
+./scripts/package_paper.sh <NNN>-<slug> v1.0.0
+ZENODO_TOKEN=... ./scripts/publish_zenodo.py <NNN>-<slug> v1.0.0 --record-doi
+```
 
 ---
 

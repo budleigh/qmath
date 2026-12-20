@@ -1,0 +1,159 @@
+name: Publish Paper to Zenodo
+
+on:
+  push:
+    tags:
+      - "*/v*"
+  workflow_dispatch:
+    inputs:
+      paper:
+        description: "Paper slug under papers/ (e.g. 001-nonlinear-bohr-favard)"
+        required: true
+        default: "001-nonlinear-bohr-favard"
+      version:
+        description: "Release version (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+      draft:
+        description: "Create Zenodo draft only (do not publish/mint DOI yet)"
+        required: false
+        type: boolean
+        default: false
+      sandbox:
+        description: "Target Zenodo Sandbox (sandbox.zenodo.org) instead of production"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve paper slug and version
+        id: meta
+        run: |
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            TAG="${{ github.ref_name }}"
+            PAPER="${TAG%%/*}"
+            VERSION="${TAG#*/}"
+            DRAFT="false"
+            SANDBOX="false"
+          else
+            PAPER="${{ inputs.paper }}"
+            VERSION="${{ inputs.version }}"
+            DRAFT="${{ inputs.draft }}"
+            SANDBOX="${{ inputs.sandbox }}"
+          fi
+          if [[ ! -d "papers/${PAPER}" ]]; then
+            echo "ERROR: Paper directory papers/${PAPER} not found." >&2
+            exit 1
+          fi
+          if [[ -f "papers/${PAPER}/lean/lean-toolchain" ]]; then
+            HAS_LEAN="true"
+          else
+            HAS_LEAN="false"
+          fi
+          echo "paper=${PAPER}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "draft=${DRAFT}" >> "$GITHUB_OUTPUT"
+          echo "sandbox=${SANDBOX}" >> "$GITHUB_OUTPUT"
+          echo "has_lean=${HAS_LEAN}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release: paper=${PAPER}, version=${VERSION}, draft=${DRAFT}, sandbox=${SANDBOX}, has_lean=${HAS_LEAN}"
+
+      - name: Install elan (if paper has Lean formalization)
+        if: ${{ steps.meta.outputs.has_lean == 'true' }}
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib cache (if paper has Lean formalization)
+        if: ${{ steps.meta.outputs.has_lean == 'true' }}
+        working-directory: papers/${{ steps.meta.outputs.paper }}/lean
+        run: lake exe cache get || true
+
+      - name: Run full pre-publication verification gate
+        run: ./scripts/check_paper.sh "${{ steps.meta.outputs.paper }}"
+
+      - name: Package standalone PDF and clean archive
+        run: ./scripts/package_paper.sh "${{ steps.meta.outputs.paper }}" "${{ steps.meta.outputs.version }}"
+
+      - name: Publish to Zenodo and mint DOI
+        id: zenodo
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          ZENODO_SANDBOX_TOKEN: ${{ secrets.ZENODO_SANDBOX_TOKEN }}
+        run: |
+          ARGS=("${{ steps.meta.outputs.paper }}" "${{ steps.meta.outputs.version }}")
+          if [[ "${{ steps.meta.outputs.sandbox }}" == "true" ]]; then
+            ARGS+=("--sandbox")
+          fi
+          if [[ "${{ steps.meta.outputs.draft }}" == "true" ]]; then
+            ARGS+=("--draft")
+          fi
+          python3 scripts/publish_zenodo.py "${ARGS[@]}"
+
+      - name: Commit minted Zenodo DOI back to main
+        if: ${{ steps.zenodo.outputs.published == 'true' && steps.meta.outputs.sandbox != 'true' && steps.zenodo.outputs.doi != '' }}
+        run: |
+          PAPER="${{ steps.meta.outputs.paper }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          DOI="${{ steps.zenodo.outputs.doi }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          python3 -c '
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts")
+          import publish_zenodo as pz
+          slug, ver, doi = sys.argv[1], sys.argv[2], sys.argv[3]
+          pz.update_citation_cff(Path("papers") / slug / "CITATION.cff", doi, ver.lstrip("v"))
+          pz.update_root_readme(Path("README.md"), slug, doi)
+          ' "$PAPER" "$VERSION" "$DOI"
+          if ! git diff --quiet; then
+            git add "papers/${PAPER}/CITATION.cff" README.md
+            git commit -m "Record Zenodo DOI ${DOI} for ${PAPER} (${VERSION})"
+            git push origin main
+          fi
+
+      - name: Create GitHub Release with PDF, archive, and DOI
+        if: ${{ steps.zenodo.outputs.published == 'true' && steps.meta.outputs.sandbox != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PAPER="${{ steps.meta.outputs.paper }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          TAG="${PAPER}/${VERSION}"
+          DOI="${{ steps.zenodo.outputs.doi }}"
+          URL="${{ steps.zenodo.outputs.record_url }}"
+          NOTES=$(cat <<EOF
+          Automated release for **\`papers/${PAPER}\`** (${VERSION}).
+
+          - **Zenodo DOI**: [![DOI](https://zenodo.org/badge/DOI/${DOI}.svg)](https://doi.org/${DOI}) (\`${DOI}\`)
+          - **Zenodo Record**: ${URL}
+          - **Verification**: Passed clean-room Lean 4 build and standard-axiom audit (\`./scripts/check_paper.sh ${PAPER}\`).
+          EOF
+          )
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              "dist/qmath-${PAPER}-${VERSION}.pdf" \
+              "dist/qmath-${PAPER}-${VERSION}.zip" \
+              --clobber
+            gh release edit "${TAG}" --notes "${NOTES}"
+          else
+            gh release create "${TAG}" \
+              "dist/qmath-${PAPER}-${VERSION}.pdf" \
+              "dist/qmath-${PAPER}-${VERSION}.zip" \
+              --target main \
+              --title "${PAPER} (${VERSION})" \
+              --notes "${NOTES}"
+          fi

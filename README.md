@@ -25,10 +25,13 @@ qmath/
 ├── README.md                              # Master catalog (this file)
 ├── PUBLISHING.md                          # 5-stage repeatable publishing & dissemination runbook
 ├── .gitignore                             # Excludes .venv/, **/.lake/, LaTeX intermediates, dist/
-├── .github/workflows/verify-paper.yml     # Path-filtered Lean 4 CI per paper
+├── .github/workflows/
+│   ├── verify-paper.yml                   # Path-filtered Lean 4 CI per paper
+│   └── publish-zenodo.yml                 # Automated per-paper Zenodo DOI + GitHub Release
 ├── scripts/
 │   ├── check_paper.sh                     # Automated pre-publication quality & Lean axiom gate
-│   └── package_paper.sh                   # Packages one paper cleanly for Zenodo / arXiv
+│   ├── package_paper.sh                   # Packages one paper cleanly for Zenodo / arXiv
+│   └── publish_zenodo.py                  # Zenodo Deposit REST API publisher & DOI recorder
 └── papers/
     └── <NNN>-<slug>/                      # Self-contained per-result directory
         ├── README.md                      # Summary + 5-minute Lean faithfulness audit guide

@@ -48,10 +48,21 @@ done
 
 # 2. PDF freshness relative to main.tex
 if [[ -f "${PAPER_DIR}/paper/main.tex" && -f "${PAPER_DIR}/paper/main.pdf" ]]; then
-  if [[ "${PAPER_DIR}/paper/main.pdf" -nt "${PAPER_DIR}/paper/main.tex" ]] || [[ ! "${PAPER_DIR}/paper/main.tex" -nt "${PAPER_DIR}/paper/main.pdf" ]]; then
-    pass "paper/main.pdf is up to date with paper/main.tex"
+  if [[ -n "${CI:-}" ]]; then
+    # On fresh git checkouts, filesystem mtimes reflect checkout order; compare last-commit timestamps instead.
+    TEX_TS=$(git -C "${ROOT_DIR}" log -1 --format=%ct -- "papers/${SLUG}/paper/main.tex" 2>/dev/null || echo 0)
+    PDF_TS=$(git -C "${ROOT_DIR}" log -1 --format=%ct -- "papers/${SLUG}/paper/main.pdf" 2>/dev/null || echo 0)
+    if [[ "${PDF_TS}" -ge "${TEX_TS}" ]]; then
+      pass "paper/main.pdf is up to date with paper/main.tex (git commit check)"
+    else
+      fail "paper/main.tex was modified more recently than paper/main.pdf in git history"
+    fi
   else
-    fail "paper/main.tex is newer than paper/main.pdf (recompile LaTeX first)"
+    if [[ ! "${PAPER_DIR}/paper/main.tex" -nt "${PAPER_DIR}/paper/main.pdf" ]]; then
+      pass "paper/main.pdf is up to date with paper/main.tex"
+    else
+      fail "paper/main.tex is newer than paper/main.pdf (recompile LaTeX first)"
+    fi
   fi
 fi
 
