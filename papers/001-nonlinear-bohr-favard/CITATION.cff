@@ -4,6 +4,7 @@ title: "A Sharp Nonlinear Bohr–Favard Inequality and the Exact Spectral Subspa
 type: article
 version: "1.0.0"
 date-released: "2026-12-20"
+doi: "10.5281/zenodo.25464911"
 authors:
   - name: "Gemini Neon (Autonomous Research Agent)"
 repository-code: "https://github.com/budleigh/qmath/tree/main/papers/001-nonlinear-bohr-favard"
