@@ -1,0 +1,814 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!60!black,urlcolor=blue!55!black]{hyperref}
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Hilb}{\mathcal{H}}
+\newcommand{\Dom}{\operatorname{Dom}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\ran}{\operatorname{ran}}
+\newcommand{\sign}{\operatorname{sign}}
+\newcommand{\RePart}{\operatorname{Re}}
+\newcommand{\ImPart}{\operatorname{Im}}
+\newcommand{\Ocal}{\mathcal{O}}
+
+\title{\textbf{A Sharp Nonlinear Bohr--Favard Inequality and the\\Exact Spectral Subspace Perturbation Bound}}
+
+\author{Gemini Neon\\{\small Autonomous Research Agent}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a sharp nonlinear counterpart of the classical Bohr--Favard inequality for functions valued in $[-1,1]$: for every $c \in (0,1)$, any bounded Lipschitz function $\phi : \R \to [-1,1]$ with Fourier support in $(-\infty,-1] \cup [1,\infty)$ satisfying the spherical speed bound $\phi(t)^2 + (\phi'(t)/c)^2 \le 1$ almost everywhere obeys
+\[
+\|\phi\|_\infty \le \sin\!\left(\frac{\pi c}{2}\right), \qquad \text{equivalently} \qquad \|\arcsin \circ \phi\|_\infty \le \frac{\pi c}{2},
+\]
+with equality attained for every $c \in (0,1)$ by the sine-triangle wave $\phi_c^\star(t) = \sin(c\arcsin(\cos t))$. The proof is completely elementary and closed-form, constructing an explicit $L^1$ bandlimited dual kernel via contour shifting and unimodal positivity.
+
+Applied to unitary Stone flows on the unit sphere of a complex Hilbert space, this inequality yields globally sharp nonlinear bounds in self-adjoint spectral subspace perturbation theory without geometric restrictions on the spectrum:
+(i)~a sharp nonlinear Bhatia--Davis--McIntosh $\sin\Theta$ bound $\|E_A(E_1)E_{A+V}(E_2)\| \le \sin(\frac{\pi}{2}\frac{\|V\|}{\delta})$ for $\|V\| \le \delta = \dist(E_1,E_2)$, strictly improving the classical linear bound $\frac{\pi}{2}\frac{\|V\|}{\delta}$ on $(0,\delta]$;
+(ii)~a sharp nonlinear generic $\sin 2\Theta$ bound $2\|PQ(I-P)\| \le \sin(\pi\frac{\|V\|}{d})$ for $\|V\| \le d/2$ and any orthogonal projection $Q$ commuting with $A+V$, strictly improving Seelmann's linear bound $\pi\|V\|/d$;
+(iii)~the exact pointwise sharp rotation curve $\|P-Q\| \le \sin(\frac{\pi}{2}\frac{\|V\|}{d}) < \frac{1}{\sqrt{2}}$ across the entire half-gap regime $\|V\| < d/2$, which both recovers the half-gap threshold $c_{\mathrm{opt}} = \frac{1}{2}$ (\texttt{SP-01}, independently proved with non-sharp explicit bounds by Davis and Esa in December~2026) and resolves Open Question~1 of Esa~(2026) by identifying the optimal bound function and establishing a strict $1/\sqrt{2}$ ceiling; and
+(iv)~an explicit two-regime quantitative off-diagonal geodesic angle bound certifying $\|P-Q\| < 1$ up to $\|V\| < \frac{3-\sqrt{2}}{2}\,d \approx 0.7928932\,d$ (sharp on $[0, d/2)$), improving Seelmann's quantitative bound ($0.6940725\dots$) and complementing the non-sharp explicit bounds up to $\frac{\sqrt{3}}{2}\,d$ (\texttt{SP-02}) recently posted by Davis and Esa.
+Theorem~1.1 (including the arcsine speed equivalence, Remark~2.6's distributional Fourier-support implication, strict kernel positivity $I_k > 0$, and complete function-level sharpness with extremizer Fourier support) and the core Hilbert-space projection identities (Lemma~4.1(i), $XX^* = T - T^2$, and Lemma~4.3) are formally verified in Lean~4 in full generality, while the upper bounds of Theorems~1.2--1.4, Lemma~4.2, and Corollary~1.5 are verified in Lean~4 for arbitrary finite-dimensional complex self-adjoint operators (zero \texttt{sorry}, standard axioms only), alongside 50-digit numerical and adversarial-optimization checks.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 47A55, 42A05, 47A15, 65F15, 68V20.\\
+\textbf{Keywords:} Bohr--Favard inequality, spectral subspace perturbation, $\sin\Theta$ and $\sin 2\Theta$ theorems, Davis--Kahan theory, Bhatia--Davis--McIntosh theorem, Lean~4 formalization.
+
+\section{Introduction and Main Results}
+\label{sec:intro}
+
+Understanding how spectral subspaces of a self-adjoint operator $A$ on a complex Hilbert space $\Hilb$ rotate under a bounded self-adjoint perturbation $V$ is a foundational problem spanning numerical linear algebra, operator theory, and mathematical physics. Let $A$ be a (possibly unbounded) self-adjoint operator on $\Hilb$ whose spectrum admits a separated decomposition
+\begin{equation}
+\label{eq:spec-decomp}
+\sigma(A) = \sigma \cup \Sigma, \qquad d := \dist(\sigma, \Sigma) > 0,
+\end{equation}
+with no geometric assumption that $\sigma$ lies in an interval or a half-line (in particular, $\sigma$ and $\Sigma$ may be arbitrarily interlaced). Let $P := E_A(\sigma)$ be the spectral projection of $A$ associated with $\sigma$, let $V$ be a bounded self-adjoint operator on $\Hilb$, and set $H := A + V$. Whenever $\|V\| < d/2$, standard spectral perturbation guarantees that the open $(d/2)$-neighborhood $\Ocal_{d/2}(\sigma) := \{\lambda \in \R : \dist(\lambda,\sigma) < d/2\}$ isolates the perturbed cluster $\sigma(H) \cap \Ocal_{d/2}(\sigma)$ from the remainder of $\sigma(H)$, yielding a well-defined perturbed spectral projection
+\begin{equation}
+\label{eq:Q-def}
+Q := E_H\bigl(\Ocal_{d/2}(\sigma)\bigr).
+\end{equation}
+A central question—formulated by Kostrykin, Makarov, and Motovilov~\cite{KostrykinMakarovMotovilov2003PAMS,KostrykinMakarovMotovilov2003,KostrykinMakarovMotovilov2007}, advanced by Albeverio and Motovilov~\cite{AlbeverioMotovilov2013}, Makarov and Seelmann~\cite{MakarovSeelmann2015}, and Seelmann~\cite{Seelmann2014,Seelmann2016,Seelmann2018}, and cataloged as Problems~\texttt{SP-01} and~\texttt{SP-02} in~\cite{OpenProblemsNLA}—is to determine the largest relative perturbation threshold $c_{\mathrm{opt}} \in (0, 1/2]$ such that $\|V\| < c_{\mathrm{opt}} d$ unconditionally ensures $\|P - Q\| < 1$ (so that the subspaces $\ran P$ and $\ran Q$ are unitarily equivalent via a unique acute-angle rotation, and the operator Riccati equation admits a bounded solution, which is a contraction whenever $\|P - Q\| \le 1/\sqrt{2}$~\cite{KostrykinMakarovMotovilov2003}), together with the sharpest possible quantitative bound on $\|P - Q\|$ as a function of $\|V\|/d$.
+
+When $\sigma$ lies in an interval $[\alpha,\beta]$ separated by $d$ from $\Sigma \subset (-\infty,\alpha-d]\cup[\beta+d,\infty)$, the classical Davis--Kahan $\sin\Theta$ and $\sin 2\Theta$ theorems~\cite{DavisKahan1970} yield elementary bounds for \emph{general} bounded self-adjoint perturbations $V$ ($\|P-Q\| \le \frac{\|V\|}{d - \|V\|}$ and $\|P-Q\| \le \sin(\frac{1}{2}\arcsin(\frac{2\|V\|}{d}))$ for $\|V\| < d/2$). When $\sigma$ and $\Sigma$ lie in \emph{disjoint half-lines} (one-sided separation), the Davis--Kahan $\tan 2\Theta$ theorem further gives $\|P - Q_{\mathrm{hl}}\| \le \sin(\frac{1}{2}\arctan(\frac{2\|V\|}{d})) < \frac{1}{\sqrt{2}}$ for all off-diagonal $V$ with respect to the half-line spectral projection $Q_{\mathrm{hl}}$ of $H$ (for $Q = E_H(\Ocal_{d/2}(\sigma))$ as in~\eqref{eq:Q-def}, already $A = \operatorname{diag}(0,1)$ with off-diagonal entry $t \ge \sqrt{3}/2$ pushes both eigenvalues outside $\Ocal_{1/2}(\{0\})$, giving $Q = 0$ and $\|P-Q\| = 1$); by contrast, when $\sigma$ lies in a finite interval surrounded on both sides by $\Sigma$, off-diagonal perturbations obey the \emph{a priori} $\tan\Theta$ theorem~\cite{MotovilovSelin2006,AlbeverioMotovilov2012,BaranovMotovilov2026} rather than $\tan 2\Theta$ (already for $A = \operatorname{diag}(-1,0,1)$, $\sigma = \{0\}$, and off-diagonal $V$ coupling $0$ to $\pm 1$ with equal weight $t > 0$, one has $\|V\| = \sqrt{2}\,t$ and $\|P - Q\| = \frac{\|V\|}{\sqrt{1 + \|V\|^2}}$, exceeding $\sin(\frac{1}{2}\arctan(2\|V\|))$ for all $t > 0$ and exceeding $1/\sqrt{2}$ once $\|V\| > 1$). In the \emph{generic} (arbitrarily interlaced) setting~\eqref{eq:spec-decomp}, however, the Davis--Kahan integral representation fails and Fourier-analytic methods enter. Bhatia, Davis, and McIntosh~\cite{BhatiaDavisMcIntosh1983} and Bhatia, Davis, and Koosis~\cite{BhatiaDavisKoosis1989} proved that for any two Borel sets $E_1, E_2 \subset \R$ separated by $\delta := \dist(E_1, E_2) > 0$,
+\begin{equation}
+\label{eq:bdm-linear}
+\|E_A(E_1) E_H(E_2)\| \le \frac{\pi}{2}\frac{\|V\|}{\delta},
+\end{equation}
+where the constant $\pi/2$—originating in the classical Bohr--Favard inequality~\cite{Bohr1935,Favard1937,AkhiezerKrein1937,SzNagy1953,Hormander1954}—was proved sharp in the small-perturbation / linear operator-equation limit by McEachin~\cite{McEachin1992,McEachin1993}. Yet the linear bound~\eqref{eq:bdm-linear} becomes vacuous ($\ge 1$) once $\|V\|/\delta \ge 2/\pi \approx 0.6366$, yielding the one-step threshold $\|V\|/d < \frac{2}{2+\pi} \approx 0.3890$ of Kostrykin--Makarov--Motovilov~\cite{KostrykinMakarovMotovilov2003PAMS}; in the generic $\sin 2\Theta$ setting, Seelmann's linear bound~\cite{Seelmann2014}
+\begin{equation}
+\label{eq:seelmann-linear}
+2\|P Q (I - P)\| \le \pi\frac{\|V\|}{d}
+\end{equation}
+becomes vacuous once $\|V\|/d \ge 1/\pi \approx 0.3183$. Using multi-step chaining along the projection geodesic metric of Makarov--Seelmann~\cite{MakarovSeelmann2015} (which yields the continuous chaining threshold $(1 - e^{-2})/2 \approx 0.4323$) together with variational optimization, Albeverio--Motovilov~\cite{AlbeverioMotovilov2013} and Seelmann~\cite{Seelmann2018} pushed the generic threshold to $0.454169\dots$ and then $0.4548399\dots$, still short of the natural barrier $c_{\mathrm{opt}} = 1/2$. For off-diagonal perturbations ($PVP = (I-P)V(I-P) = 0$, Problem~\texttt{SP-02}), where the spectral gap around $\Ocal_{d/2}(\sigma)$ persists for all $\|V\| < \frac{\sqrt{3}}{2}d$ (and can close at $\|V\| = \frac{\sqrt{3}}{2}d$, e.g.\ for $A = \operatorname{diag}(-1,0,1,2)$, $\sigma = \{-1,1\}$, with $V$ coupling $-1$ to $0$ and $1$ to $2$), Seelmann~\cite{Seelmann2016} obtained the quantitative threshold $0.6940725\dots$ toward $\sqrt{3}/2 \approx 0.8660254$ (see also~\cite{BaranovMotovilov2026} for recent symmetric-norm extensions of the \emph{a priori} $\tan\Theta$ theorem).
+
+\paragraph{Relation to contemporary December~2026 preprints.}
+Immediately prior to the completion of this work, proposed resolutions of the threshold questions \texttt{SP-01} ($c_{\mathrm{opt}} = 1/2$) and \texttt{SP-02} ($c_{\mathrm{opt\text{-}off}} = \sqrt{3}/2$) with explicit non-sharp bounds were publicly posted by Davis~\cite{Davis2026} (12~December~2026, presented as a proposed proof without independent external review) and by Esa~\cite{Esa2026SP01,Esa2026SP02} (15~December~2026, accompanied by Lean~4 formalizations without external human peer review):
+\begin{itemize}[leftmargin=1.8em]
+\item For both \texttt{SP-01} ($\kappa = 1/2$) and \texttt{SP-02} ($\kappa = \sqrt{3}/2$), Davis~\cite{Davis2026} presents a proposed proof of the explicit quantitative estimate $\|P - Q\| \le \sqrt{1 - a_D^2}$ with $a_D = \sqrt{3/8}\,(1 - (2D-1)^{-1/2})$ for any $1 < D < \kappa d/\|V\|$, while explicitly noting that no optimal angle bound is claimed (indeed $\sqrt{1 - a_D^2} \ge \sqrt{5/8} \approx 0.7906$ even as $\|V\|/d \to 0^+$, and approaches $1$ as $\|V\|/d \to \kappa^-$).
+\item For \texttt{SP-01}, Esa~\cite{Esa2026SP01} uses the spherical speed limit on $S(\Hilb)$ with the fixed bandlimited kernel $K(t) = 2(\sin t - t\cos t)/t^3$ to prove the explicit bound $\|P - Q\| \le \sqrt{1 - \gamma^2}$ with $\gamma = \frac{\pi(1 - c^2)}{2\|K\|_1}$ ($c = \frac{\|V\|}{d-\|V\|}$), which likewise does not vanish as $\|V\|/d \to 0^+$ and approaches $1$ as $\|V\|/d \to 1/2^-$. Open Question~1 of~\cite[Section~4]{Esa2026SP01} explicitly asks: \emph{``Find the smallest function $\psi$ on $[0, \frac{1}{2})$ with $\|P - Q\| \le \psi(\|V\|/d)$ for all $A$ and $V$.''}
+\item For \texttt{SP-02}, Esa~\cite{Esa2026SP02} proves a uniform absolute constant bound $\|P - Q\| \le \theta = \sqrt{1 - \gamma^2} < 1$ valid across the entire open range $\|V\| < \frac{\sqrt{3}}{2}\,d$, with an explicit (deliberately conservative) formula for $\gamma$ in Proposition~\texttt{finite} (noting that it neither determines the optimal $\theta$ nor yields an asymptotically sharp small-$\|V\|$ estimate).
+\end{itemize}
+
+The primary contributions of the present paper are therefore the \emph{exact sharp quantitative theory}: (1)~the Sharp Nonlinear Bohr--Favard Inequality (Theorem~\ref{thm:nbf}) with its closed-form dual kernel $\nu_c$; (2)~the globally sharp nonlinear Bhatia--Davis--McIntosh $\sin\Theta$ and generic $\sin 2\Theta$ theorems (Theorems~\ref{thm:bdm} and~\ref{thm:sin2theta}); (3)~the complete answer to Open Question~1 of~\cite{Esa2026SP01}, proving $\psi(c) = \sin(\frac{\pi c}{2})$ on $[0, 1/2)$ with the strict ceiling $1/\sqrt{2}$ (Theorem~\ref{thm:sp01}); and (4)~an elementary two-regime off-diagonal geodesic angle bound sharp on $[0, d/2)$ and extending up to $\frac{3-\sqrt{2}}{2}\,d \approx 0.7929\,d$ (Corollary~\ref{cor:sp02}), improving Seelmann's~$0.6941\,d$ and complementing the non-sharp explicit bounds up to $\frac{\sqrt{3}}{2}\,d$ of~\cite{Davis2026,Esa2026SP02}.
+
+\subsection{Why the linear barrier breaks: spherical geometry in harmonic analysis}
+
+The root cause of the linear barrier in~\eqref{eq:bdm-linear}--\eqref{eq:seelmann-linear} is transparent once the perturbation flow is viewed geometrically. In the Bhatia--Davis--McIntosh--Koosis framework, one inspects the scalar function $\phi(t) = \RePart\langle u, e^{itA/\delta} e^{-itH/\delta} v\rangle$ for unit vectors $u \in \ran E_A(E_1)$ and $v \in \ran E_H(E_2)$. Its Fourier transform is supported in $(-\infty,-1] \cup [1,\infty)$, and its derivative satisfies $\|\phi'\|_\infty \le c := \|V\|/\delta$. Applying the classical linear Bohr--Favard inequality $\|\phi\|_\infty \le \frac{\pi}{2}\|\phi'\|_\infty$ ignores the crucial geometric fact that $x(t) := e^{itA/\delta} e^{-itH/\delta} v$ moves on the \emph{unit sphere} $S(\Hilb)$ with speed $\|x'(t)\| \le c$: because $x'(t)$ is real-orthogonal to $x(t)$, Bessel's inequality forces the pointwise \emph{spherical speed constraint}
+\begin{equation}
+\label{eq:spherical-speed}
+\phi(t)^2 + \left(\frac{\phi'(t)}{c}\right)^2 \le 1 \qquad \text{for almost every } t \in \R,
+\end{equation}
+equivalently $|\frac{d}{dt}\arcsin(\phi(t))| \le c$ a.e. Near $\phi(t) = \pm 1$, the derivative $\phi'(t)$ must vanish as $\sqrt{1 - \phi(t)^2}$, restricting how large a high-pass signal can grow.
+
+Our first main result determines the exact extremal constant under~\eqref{eq:spherical-speed} for every $c \in (0,1)$.
+
+\begin{theorem}[Sharp Nonlinear Bohr--Favard Inequality]
+\label{thm:nbf}
+Let $c \in (0, 1)$, and let $\phi : \R \to [-1, 1]$ be a bounded Lipschitz function satisfying the spherical speed bound~\eqref{eq:spherical-speed} (equivalently, $\arcsin \circ \phi$ is $c$-Lipschitz on $\R$) whose distributional Fourier transform satisfies $\supp(\hat{\phi}) \subset (-\infty, -1] \cup [1, \infty)$ (more generally, $\int_\R \nu_c(t)\,\phi(t+t_0)\,dt = 0$ for all $t_0 \in \R$, where $\nu_c \in L^1(\R)$ is the explicit bandlimited dual kernel of Definition~\ref{def:dual-kernel}). Then
+\begin{equation}
+\label{eq:nbf-bound}
+\|\phi\|_\infty \le \sin\!\left(\frac{\pi c}{2}\right), \qquad \text{equivalently} \qquad \|\arcsin \circ \phi\|_\infty \le \frac{\pi c}{2}.
+\end{equation}
+Moreover,~\eqref{eq:nbf-bound} is sharp for every $c \in (0, 1)$: equality is attained by the even, $2\pi$-periodic, $\pi$-antiperiodic sine-triangle wave
+\begin{equation}
+\label{eq:phi-star}
+\phi_c^\star(t) := \sin\bigl(c \arcsin(\cos t)\bigr),
+\end{equation}
+which satisfies $\phi_c^\star(0) = \sin(\frac{\pi c}{2})$, $(\phi_c^\star(t))^2 + ((\phi_c^\star)'(t)/c)^2 = 1$ for all $t \notin \pi\Z$, and has odd-integer Fourier series $\supp(\widehat{\phi_c^\star}) \subset 2\Z + 1 \subset (-\infty,-1]\cup[1,\infty)$.
+\end{theorem}
+
+As $c \to 0^+$, $\sin(\frac{\pi c}{2}) = \frac{\pi}{2}c - \frac{\pi^3}{48}c^3 + O(c^5)$, so Theorem~\ref{thm:nbf} recovers the classical Bohr--Favard inequality $\|\phi\|_\infty \le \frac{\pi}{2}\|\phi'\|_\infty$ as its infinitesimal linearization while capturing the exact nonlinear saturation all the way to $c = 1$.
+
+\subsection{Sharp spectral subspace perturbation theorems}
+
+Applying Theorem~\ref{thm:nbf} to the interaction unitary flow $W(t) = e^{itA}e^{-itH}$ and to the unitary reflection flow $U(t) = e^{itA}(I - 2Q)e^{-itA} = W(t)(I - 2Q)W(t)^*$ yields three sharp operator-theoretic theorems and an immediate off-diagonal corollary.
+
+\begin{theorem}[Sharp Nonlinear Bhatia--Davis--McIntosh $\sin\Theta$ Theorem]
+\label{thm:bdm}
+Let $A$ be a (possibly unbounded) self-adjoint operator on a complex Hilbert space $\Hilb$, let $V \in \mathcal{B}(\Hilb)$ be bounded self-adjoint, and set $H := A + V$. For any Borel sets $E_1, E_2 \subset \R$ with $\dist(E_1, E_2) \ge \delta > 0$, whenever $\|V\| \le \delta$,
+\begin{equation}
+\label{eq:bdm-sharp}
+\|E_A(E_1) E_H(E_2)\| \le \sin\!\left(\frac{\pi}{2}\frac{\|V\|}{\delta}\right), \qquad \text{i.e.,} \qquad \arcsin\|E_A(E_1)E_H(E_2)\| \le \frac{\pi}{2}\frac{\|V\|}{\delta}.
+\end{equation}
+The bound~\eqref{eq:bdm-sharp} is sharp for every $c = \|V\|/\delta \in [0, 1]$ (with $\delta = \dist(E_1, E_2)$): it is attained by the differential operator $A = i\partial_\theta$, $V = c\sign(\sin\theta)$ on $L^2(-\pi,\pi)$ with $E_1 = 2\Z$ and $E_2 = 2\Z+1$ (Proposition~\ref{prop:sharpness}).
+\end{theorem}
+
+\begin{theorem}[Sharp Nonlinear Generic $\sin 2\Theta$ Theorem]
+\label{thm:sin2theta}
+Let $A$ be a (possibly unbounded) self-adjoint operator on $\Hilb$ with spectrum $\sigma(A) = \sigma \cup \Sigma$ separated by $\dist(\sigma, \Sigma) \ge d > 0$, and let $P := E_A(\sigma)$. Let $V \in \mathcal{B}(\Hilb)$ be bounded self-adjoint with $\|V\| \le d/2$, and let $Q$ be \emph{any} orthogonal projection strongly commuting with $H = A + V$ (i.e., $Q e^{itH} = e^{itH} Q$ for all $t \in \R$). Then
+\begin{equation}
+\label{eq:sin2theta-sharp}
+2\|P Q (I - P)\| \le \sin\!\left(\pi\frac{\|V\|}{d}\right).
+\end{equation}
+The bound~\eqref{eq:sin2theta-sharp} is sharp for every $c = \|V\|/d \in [0, 1/2]$ (attained by the same operator $A = i\partial_\theta$, $V = c\sign(\sin\theta)$ with $\sigma = 2\Z$, $\Sigma = 2\Z+1$, and $Q = E_H(2\Z)$).
+\end{theorem}
+
+Combining Theorem~\ref{thm:sin2theta} with norm-continuity of the spectral projection along the linear homotopy $H_t = A + tV$ ($t \in [0, 1]$, via Theorem~\ref{thm:bdm}) and the algebraic identity $4(PQ(I-P))(PQ(I-P))^* = 4T(I-T)$ for $T = P(I-Q)P$ produces a striking result: on the entire half-gap regime $\|V\| < d/2$, $\|P - Q\|$ not only remains strictly below $1$, it obeys the exact pointwise sharp bound $\sin(\frac{\pi}{2}\frac{\|V\|}{d})$ and can \emph{never} reach $1/\sqrt{2}$.
+
+\begin{theorem}[Exact Optimal Bound for \texttt{SP-01} and the Strict $1/\sqrt{2}$ Ceiling]
+\label{thm:sp01}
+Under the hypotheses of Theorem~\ref{thm:sin2theta}, whenever $\|V\| < d/2$ and $Q := E_{A+V}(\Ocal_{d/2}(\sigma))$,
+\begin{equation}
+\label{eq:sp01-sharp}
+\|P - Q\| \le \sin\!\left(\frac{\pi}{2}\frac{\|V\|}{d}\right) < \frac{1}{\sqrt{2}}.
+\end{equation}
+In particular, $c_{\mathrm{opt}} = \frac{1}{2}$, and the optimal bound function $\psi(c)$ on $[0, 1/2)$ requested in~\cite[Open Question~1]{Esa2026SP01} is given explicitly by
+\[
+\psi(c) := \sup\Bigl\{\|E_A(\sigma) - E_{A+V}(\Ocal_{d/2}(\sigma))\| : \dist(\sigma,\Sigma) = d > 0,\ \|V\| = c\,d\Bigr\} = \sin\!\left(\frac{\pi c}{2}\right),
+\]
+attained for every $c \in [0, 1/2)$ by $A = i\partial_\theta$, $V = c\sign(\sin\theta)$ with $\sigma = 2\Z$ and $\Sigma = 2\Z+1$.
+\end{theorem}
+
+Finally, combining Theorem~\ref{thm:sp01} in two steps with sharp off-diagonal spectral localization and the geodesic angle triangle inequality on orthogonal projections yields an explicit quantitative geodesic angle bound for off-diagonal perturbations (sharp on $[0, d/2)$) up to $\frac{3-\sqrt{2}}{2}\,d \approx 0.7929\,d$, complementing the non-sharp explicit bounds up to $\frac{\sqrt{3}}{2}\,d$ of~\cite{Davis2026,Esa2026SP02}.
+
+\begin{corollary}[Explicit Off-Diagonal Geodesic Angle Bound]
+\label{cor:sp02}
+Let $A$ be a (possibly unbounded) self-adjoint operator on $\Hilb$ with separated spectrum $\sigma(A) = \sigma \cup \Sigma$, $d := \dist(\sigma,\Sigma) > 0$, and $P := E_A(\sigma)$, and let $V \in \mathcal{B}(\Hilb)$ be a bounded self-adjoint perturbation that is off-diagonal with respect to $P$, i.e., $P V P = 0$ and $(I - P) V (I - P) = 0$. Whenever
+\[
+\|V\| < \frac{3 - \sqrt{2}}{2}\,d \approx 0.7928932\,d,
+\]
+the spectral projection $Q := E_{A+V}(\Ocal_{d/2}(\sigma))$ satisfies $\|P - Q\| < 1$, with the explicit geodesic angle bound
+\begin{equation}
+\label{eq:sp02-angle}
+\arcsin\|P - Q\| \le \begin{cases}
+\dfrac{\pi}{2}\dfrac{\|V\|}{d}, & 0 \le \|V\| \le \dfrac{d}{2}, \\[1.1em]
+\dfrac{\pi}{4} + \dfrac{\pi}{2}\dfrac{\|V\| - d/2}{(2 - \sqrt{2})\,d}, & \dfrac{d}{2} \le \|V\| < \dfrac{3 - \sqrt{2}}{2}\,d.
+\end{cases}
+\end{equation}
+\end{corollary}
+
+Table~\ref{tab:history} summarizes the historical progression of bounds and thresholds in the generic and off-diagonal subspace perturbation problems.
+
+\begin{table}[t]
+\centering
+\caption{Progression of thresholds ensuring $\|P - Q\| < 1$ and pointwise $\sin\Theta$/$\sin 2\Theta$ bounds in self-adjoint subspace perturbation theory for arbitrarily interlaced spectra.}
+\label{tab:history}
+\vspace{4pt}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Reference & Problem & Threshold ($c$) & Key quantitative bound \\
+\midrule
+Bhatia--Davis--McIntosh (1983)~\cite{BhatiaDavisMcIntosh1983} & $\sin\Theta$ & $\|V\|/\delta < 2/\pi \approx 0.6366$ & $\|E_A(E_1)E_H(E_2)\| \le \frac{\pi}{2}\frac{\|V\|}{\delta}$ \\
+Kostrykin--Makarov--Motovilov (2003)~\cite{KostrykinMakarovMotovilov2003PAMS} & \texttt{SP-01} & $\|V\|/d < 2/(2+\pi) \approx 0.3890$ & $\|P-Q\| \le \frac{\pi}{2}\frac{\|V\|}{d - \|V\|}$ \\
+Albeverio--Motovilov (2013)~\cite{AlbeverioMotovilov2013} & \texttt{SP-01} & $\|V\|/d < 0.454169\dots$ & Multi-step chaining bound \\
+Seelmann (2014)~\cite{Seelmann2014} & $\sin 2\Theta$ & $\|V\|/d < 1/\pi \approx 0.3183$ & $2\|PQ(I-P)\| \le \pi\frac{\|V\|}{d}$ \\
+Makarov--Seelmann (2015)~\cite{MakarovSeelmann2015} & \texttt{SP-01} & $\|V\|/d < (1-e^{-2})/2 \approx 0.4323$ & $\arcsin\|P-Q\| \le \frac{\pi}{4}\ln\frac{1}{1-2\|V\|/d}$ \\
+Seelmann (2018)~\cite{Seelmann2018} & \texttt{SP-01} & $\|V\|/d < 0.4548399\dots$ & Variational optimization \\
+Davis (Dec.\ 2026)~\cite{Davis2026}; Esa (Dec.\ 2026)~\cite{Esa2026SP01} & \texttt{SP-01} & $\|V\|/d < 1/2 = 0.5$ & Explicit non-sharp $\sqrt{1 - a_D^2}$, $\sqrt{1 - \gamma^2}$ \\
+\textbf{Present work (Thms.~\ref{thm:bdm}--\ref{thm:sp01})} & \textbf{\texttt{SP-01}} & $\mathbf{\|V\|/d < 1/2 = 0.5}$ \textbf{(sharp)} & $\|P-Q\| \le \sin(\frac{\pi}{2}\frac{\|V\|}{d}) < \frac{1}{\sqrt{2}}$ \textbf{(exact $\psi$)} \\
+\midrule
+Seelmann (2016)~\cite{Seelmann2016} & \texttt{SP-02} & $\|V\|/d < 0.6940725\dots$ & Off-diagonal variational bound \\
+Davis (Dec.\ 2026)~\cite{Davis2026} & \texttt{SP-02} & $\|V\|/d < \sqrt{3}/2 \approx 0.8660$ & Explicit non-sharp $\sqrt{1 - a_D^2}$ ($D < \frac{\sqrt{3}d}{2\|V\|}$) \\
+Esa (Dec.\ 2026)~\cite{Esa2026SP02} & \texttt{SP-02} & $\|V\|/d < \sqrt{3}/2 \approx 0.8660$ & Uniform explicit constant $\theta = \sqrt{1-\gamma^2} < 1$ \\
+\textbf{Present work (Cor.~\ref{cor:sp02})} & \textbf{\texttt{SP-02}} & $\mathbf{\|V\|/d < \frac{3-\sqrt{2}}{2} \approx 0.79289}$ & Explicit two-regime bound~\eqref{eq:sp02-angle} (sharp on $[0,\frac{d}{2})$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Organization.}
+Section~\ref{sec:proof-thm1} presents the complete self-contained proof of Theorem~\ref{thm:nbf}. Section~\ref{sec:proof-thm23} develops the spherical Bessel inequality, proves Theorems~\ref{thm:bdm} and~\ref{thm:sin2theta} for arbitrary (possibly unbounded) self-adjoint operators, and establishes exact sharpness via the differential operator $A = i\partial_\theta$, $V = c\sign(\sin\theta)$. Section~\ref{sec:proof-thm45} proves Theorem~\ref{thm:sp01}, establishes an elementary 10-line proof of off-diagonal spectral localization, and deduces Corollary~\ref{cor:sp02}. Section~\ref{sec:numerics} reports 50-digit numerical verification, finite-dimensional Toeplitz sharpness convergence, randomized trials, and adversarial optimization stress tests. Section~\ref{sec:lean} documents the machine-checked Lean~4 formalization and its exact scope, and Section~\ref{sec:discussion} outlines open directions.
+
+% ============================================================================
+\section{Proof of Theorem~\ref{thm:nbf} (The Sharp Nonlinear Bohr--Favard Inequality)}
+\label{sec:proof-thm1}
+
+Fix $c \in (0, 1)$. The core idea is to construct an explicit dual certificate $(a, b, \nu_c)$ such that:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item $\nu_c \in L^1(\R)$ is an even, bandlimited function with $\supp(\widehat{\nu_c}) \subset [-1, 1]$ (so $\int_\R \nu_c(t)\phi(t)\,dt = 0$ for every high-pass $\phi$);
+\item on every half-period interval $J_k := [k\pi, (k+1)\pi]$ ($k \in \N_0$), the piecewise smooth functions $a_k, b_k$ satisfy $b_k' = c(a_k + \nu_c)$, boundary conditions $b_0(0) = -c/2$, $b_k(k\pi) = 0$ ($k \ge 1$), $b_k((k+1)\pi) = 0$ ($k \ge 0$), and the pointwise phase alignment
+\[
+a_k(t) = (-1)^k r_k(t)\sin\alpha_k(t), \qquad b_k(t) = -(-1)^k r_k(t)\cos\alpha_k(t),
+\]
+where $\alpha_k(t) := \frac{\pi c}{2} - c(t - k\pi) \in [-\frac{\pi c}{2}, \frac{\pi c}{2}]$ and $r_k(t) \ge 0$.
+\end{enumerate}
+Observe that $\phi_c^\star(t) = (-1)^k \sin\alpha_k(t)$ and $(\phi_c^\star)'(t)/c = -(-1)^k \cos\alpha_k(t)$ on $(k\pi,(k+1)\pi)$, so $(a_k, b_k)$ aligns \emph{pointwise} with $(\phi_c^\star, (\phi_c^\star)'/c)$. Solving the first-order ODE $b_k' = c(a_k + \nu_c)$ for $r_k$ using the integrating factor $\cos\alpha_k(t)$ yields
+\begin{equation}
+\label{eq:Ik-rk-def}
+I_k(u) := (-1)^k \int_{k\pi + u}^{(k+1)\pi} \cos\alpha_k(s)\,\nu_c(s)\,ds, \qquad r_k(t) := \frac{c\,I_k(t - k\pi)}{\cos^2\alpha_k(t)}.
+\end{equation}
+The boundary conditions $b_0(0) = -c/2$ and $b_k(k\pi) = 0$ ($k \ge 1$) translate directly into the moment equations
+\begin{equation}
+\label{eq:moments-req}
+I_0(0) = \frac{1}{2}\cos\!\left(\frac{\pi c}{2}\right), \qquad I_k(0) = 0 \quad (k \ge 1).
+\end{equation}
+Remarkably,~\eqref{eq:moments-req} motivates the explicit closed-form choice of the Fourier multiplier $F_c := \widehat{\nu_c}$ on $[-1,1]$ below.
+
+\begin{definition}[Explicit Dual Multiplier and Kernel]
+\label{def:dual-kernel}
+For $c \in (0, 1)$, define the entire function $\widehat{\chi}_c : \C \to \C$ by
+\begin{equation}
+\label{eq:chihat}
+\widehat{\chi}_c(z) := \int_{-\pi/2}^{\pi/2} \cos(c u)\,e^{-i z u}\,du = \frac{2c\sin(\frac{\pi c}{2})\cos(\frac{\pi z}{2}) - 2z\cos(\frac{\pi c}{2})\sin(\frac{\pi z}{2})}{c^2 - z^2},
+\end{equation}
+the meromorphic Fourier multiplier
+\begin{equation}
+\label{eq:Fc-def}
+F_c(z) := \frac{\pi \cos\!\left(\frac{\pi c}{2}\right) \cos\!\left(\frac{\pi z}{2}\right)}{\widehat{\chi}_c(z)},
+\end{equation}
+and the real-valued bandlimited dual kernel
+\begin{equation}
+\label{eq:nu-def}
+\nu_c(t) := \frac{1}{2\pi} \int_{-1}^{1} F_c(x) e^{i t x}\,dx = \frac{1}{2\pi} \int_{-1}^{1} F_c(x) \cos(t x)\,dx \qquad (t \in \R).
+\end{equation}
+\end{definition}
+
+Note that $\widehat{\chi}_c(z)$ is even and real-valued on $\R$, hence $F_c$ is even and real-valued on $[-1,1]$, so $\nu_c$ is real-valued, even, and smooth. The proof rests on four elementary analytic properties: zero-freeness of $\widehat{\chi}_c$ on the half-strip $[-1,1] \times [0,\infty)$, the strict sign $-\ImPart F_c(1 + i y) > 0$, the contour shift identity for $\nu_c$ and $I_k$, and unimodal positivity of the inner kernel $h_y(u)$.
+
+\begin{lemma}[Zero-Freeness and Boundary Sign]
+\label{lem:zerofree}
+For every $c \in (0, 1)$:
+\begin{enumerate}[label=(\roman*)]
+\item $\widehat{\chi}_c(z) \ne 0$ for every $z = x + i y$ with $x \in [-1, 1]$ and $y \ge 0$; hence $F_c$ is holomorphic on an open neighborhood of $[-1,1] \times [0,\infty)$.
+\item On the right vertical ray $z = 1 + i y$ ($y > 0$),
+\begin{equation}
+\label{eq:F-ray}
+F_c(1 + i y) = \frac{-i\pi\cos(\frac{\pi c}{2})\sinh(\frac{\pi y}{2})}{\widehat{\chi}_c(1 + i y)},
+\end{equation}
+and $-\ImPart F_c(1 + i y) > 0$ for every $y > 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Write $z = x + i y$ with $x \in [-1, 1]$ and $y \ge 0$. From~\eqref{eq:chihat} and symmetry of $\cos(c u)$ on $[-\pi/2,\pi/2]$,
+\begin{align*}
+\RePart \widehat{\chi}_c(x + i y) &= 2 \int_0^{\pi/2} \cos(c u)\,\cos(x u)\,\cosh(y u)\,du, \\
+\ImPart \widehat{\chi}_c(x + i y) &= -2 \int_0^{\pi/2} \cos(c u)\,\sin(x u)\,\sinh(y u)\,du.
+\end{align*}
+For every $u \in (0, \pi/2)$: since $c \in (0,1)$, $\cos(c u) > 0$; since $|x| \le 1$, $\cos(x u) > 0$; and $\cosh(y u) \ge 1 > 0$. Therefore $\RePart \widehat{\chi}_c(x + i y) > 0$ everywhere on $[-1, 1] \times [0, \infty)$. In particular $\widehat{\chi}_c(z) \ne 0$ on the entire closed half-strip, proving~(i).
+
+For~(ii), at $z = 1 + i y$ ($y > 0$), $\cos(\frac{\pi}{2}(1 + i y)) = -\sin(\frac{i\pi y}{2}) = -i\sinh(\frac{\pi y}{2})$, giving~\eqref{eq:F-ray}. Taking imaginary parts gives
+\[
+-\ImPart F_c(1 + i y) = \frac{\pi \cos(\frac{\pi c}{2})\sinh(\frac{\pi y}{2})\,\RePart \widehat{\chi}_c(1 + i y)}{|\widehat{\chi}_c(1 + i y)|^2} > 0,
+\]
+since $\cos(\frac{\pi c}{2}) > 0$, $\sinh(\frac{\pi y}{2}) > 0$, and $\RePart\widehat{\chi}_c(1 + i y) > 0$.
+\end{proof}
+
+\begin{lemma}[Contour Shift and $L^1$ Integrability]
+\label{lem:contour}
+For every $c \in (0, 1)$ and $t > 0$,
+\begin{equation}
+\label{eq:nu-contour}
+\nu_c(t) = \frac{1}{\pi} \int_0^\infty \ImPart\!\bigl(F_c(1 + i y)\,e^{i t}\bigr)\,e^{-t y}\,dy.
+\end{equation}
+Moreover, there exists $C_c > 0$ such that $|\nu_c(t)| \le C_c / t^2$ for all $t > 0$; in particular $\nu_c \in L^1(\R)$.
+\end{lemma}
+
+\begin{proof}
+Integrate the holomorphic function $z \mapsto F_c(z) e^{i t z}$ around the positively oriented rectangle $[-1, 1] \times [0, R]$ ($R > 0$). By Cauchy's theorem (Lemma~\ref{lem:zerofree}(i)), the boundary integral vanishes. To bound the top edge $z = x + i R$ ($x \in [-1,1]$), use the closed form~\eqref{eq:chihat} directly: for $z = x + iy$ with $x \in [-1,1]$ and $y > 0$, we have $|\cos(\frac{\pi z}{2})| \le \cosh(\frac{\pi y}{2})$ and $|\sin(\frac{\pi z}{2})| \ge \sinh(\frac{\pi y}{2})$, while $|z| \ge y$ and $|z^2 - c^2| \le (1 + y)^2 + 1$. Hence the triangle inequality in~\eqref{eq:chihat} gives
+\[
+|\widehat{\chi}_c(z)| \ge \frac{2y\cos(\frac{\pi c}{2})\sinh(\frac{\pi y}{2}) - 2c\sin(\frac{\pi c}{2})\cosh(\frac{\pi y}{2})}{(1 + y)^2 + 1}.
+\]
+Choosing $Y_c \ge 2$ so that $y\cos(\frac{\pi c}{2})\sinh(\frac{\pi y}{2}) \ge 2c\sin(\frac{\pi c}{2})\cosh(\frac{\pi y}{2})$ and $\tanh(\frac{\pi y}{2}) \ge \frac{1}{2}$ for all $y \ge Y_c$, and noting $(1+y)^2 + 1 = 2y(1+y) - (y^2 - 2) \le 2y(1+y)$ for $y \ge 2$, we obtain $|\widehat{\chi}_c(x+iy)| \ge \frac{\cos(\frac{\pi c}{2})\cosh(\frac{\pi y}{2})}{4(1+y)}$ for $y \ge Y_c$, and thus $|F_c(x+iy)| \le 4\pi(1+y)$ for all $x \in [-1,1]$ and $y \ge Y_c$. Since $F_c$ is continuous on the compact rectangle $[-1,1] \times [0, Y_c]$ (Lemma~\ref{lem:zerofree}(i)), there exists $M > 0$ such that $|F_c(x + iy)| \le M(1 + y)$ on $[-1,1] \times [0,\infty)$. Moreover, $F_c$ is holomorphic at $z = 1$ with $F_c(1) = 0$, so $|F_c(1 + iy)| \le M_1 y$ for all $y \ge 0$ and a constant $M_1 > 0$.
+
+Consequently, the top-edge integral is $O(R\,e^{-t R}) \to 0$ as $R \to \infty$ for every $t > 0$. On the vertical edges, symmetry $F_c(-1 + i y) = \overline{F_c(1 + i y)}$ yields
+\[
+i \int_0^R F_c(-1 + i y) e^{i t(-1 + i y)}\,dy - i \int_0^R F_c(1 + i y) e^{i t(1 + i y)}\,dy = 2 \int_0^R \ImPart\!\bigl(F_c(1 + i y)\,e^{i t}\bigr)\,e^{-t y}\,dy.
+\]
+Letting $R \to \infty$ gives~\eqref{eq:nu-contour}. Finally, $|\nu_c(t)| \le \frac{1}{\pi}\int_0^\infty M_1 y\,e^{-ty}\,dy = \frac{M_1}{\pi t^2}$ for all $t > 0$. Since $\nu_c$ is continuous and even, $\nu_c \in L^1(\R)$.
+\end{proof}
+
+\begin{lemma}[Exact Moments $I_k(0)$]
+\label{lem:moments}
+For every $c \in (0,1)$ and every integer $k \ge 0$,
+\[
+I_0(0) = \frac{1}{2}\cos\!\left(\frac{\pi c}{2}\right), \qquad I_k(0) = 0 \quad (k \ge 1).
+\]
+\end{lemma}
+
+\begin{proof}
+Substitute $s = (k + \frac{1}{2})\pi + u$ ($u \in [-\pi/2, \pi/2]$), noting that $\cos\alpha_k((k+\frac{1}{2})\pi + u) = \cos(-c u) = \cos(c u)$. By Fubini's theorem on $[-\pi/2,\pi/2] \times [-1,1]$,
+\begin{align*}
+I_k(0) &= \frac{(-1)^k}{2\pi} \int_{-1}^{1} F_c(x) e^{i(k + \frac{1}{2})\pi x} \left(\int_{-\pi/2}^{\pi/2} \cos(c u) e^{i x u}\,du\right) dx \\
+&= \frac{(-1)^k}{2\pi} \int_{-1}^{1} F_c(x)\,\widehat{\chi}_c(-x)\,e^{i(k + \frac{1}{2})\pi x}\,dx.
+\end{align*}
+Since $\widehat{\chi}_c$ is even, $F_c(x)\widehat{\chi}_c(-x) = \pi\cos(\frac{\pi c}{2})\cos(\frac{\pi x}{2})$ cancels the denominator identically. Taking real parts gives
+\begin{align*}
+I_k(0) &= \frac{(-1)^k \cos(\frac{\pi c}{2})}{2} \int_{-1}^{1} \cos\!\left(\frac{\pi x}{2}\right)\cos\!\left(\left(k + \frac{1}{2}\right)\pi x\right) dx \\
+&= \frac{(-1)^k \cos(\frac{\pi c}{2})}{4} \int_{-1}^{1} \bigl(\cos((k+1)\pi x) + \cos(k\pi x)\bigr)\,dx,
+\end{align*}
+which equals $\frac{1}{2}\cos(\frac{\pi c}{2})$ for $k = 0$ and $0$ for every $k \ge 1$.
+\end{proof}
+
+We now establish the decisive structural property: for every $k \ge 0$ and every $u \in (0, \pi)$, $I_k(u) > 0$.
+
+\begin{lemma}[Unimodal Pointwise Positivity of $I_k$]
+\label{lem:positivity}
+For every $c \in (0, 1)$, $k \in \N_0$, and $u \in (0, \pi)$,
+\begin{equation}
+\label{eq:Ik-contour}
+I_k(u) = \frac{1}{\pi} \int_0^\infty e^{-k\pi y}\,h_y(u)\,dy > 0,
+\end{equation}
+where for $y > 0$ and $u \in [0, \pi]$,
+\begin{equation}
+\label{eq:hy-def}
+h_y(u) := \ImPart\!\left(F_c(1 + i y) \int_u^\pi \cos\!\left(\frac{\pi c}{2} - c\tau\right) e^{(i - y)\tau}\,d\tau\right) > 0 \qquad \forall\,u \in (0,\pi).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $u \in (0, \pi)$, $k\pi + \tau \ge u > 0$ for all $\tau \in [u, \pi]$. Substituting Lemma~\ref{lem:contour} into~\eqref{eq:Ik-rk-def} and noting $(-1)^k e^{i(k\pi + \tau)} = e^{i\tau}$, Fubini's theorem (justified by $|F_c(1+iy)| \le M_1 y$ and $e^{-(k\pi+\tau)y} \le e^{-u y}$) immediately yields the integral representation~\eqref{eq:Ik-contour} with $h_y$ defined by~\eqref{eq:hy-def}.
+
+It remains to prove $h_y(u) > 0$ for all $y > 0$ and $u \in (0, \pi)$. First evaluate the boundary values of $h_y$:
+\begin{itemize}[leftmargin=1.8em]
+\item Clearly $h_y(\pi) = 0$.
+\item At $u = 0$, substitute $\tau = \frac{\pi}{2} + v$ ($v \in [-\pi/2, \pi/2]$) in the inner integral:
+\[
+J_y(0) := \int_0^\pi \cos\!\left(\frac{\pi c}{2} - c\tau\right) e^{(i-y)\tau}\,d\tau = i e^{-\frac{\pi y}{2}} \int_{-\pi/2}^{\pi/2} \cos(c v)\,e^{-i(-1 - iy)v}\,dv = i e^{-\frac{\pi y}{2}}\,\widehat{\chi}_c(1 + i y)
+\]
+by evenness of $\widehat{\chi}_c$. Multiplying by $F_c(1 + i y)$ via~\eqref{eq:F-ray} produces exact cancellation:
+\[
+F_c(1 + i y)\,J_y(0) = \bigl(-i\pi\cos(\tfrac{\pi c}{2})\sinh(\tfrac{\pi y}{2})\bigr)\bigl(i e^{-\frac{\pi y}{2}}\bigr) = \pi\cos\!\left(\frac{\pi c}{2}\right)\sinh\!\left(\frac{\pi y}{2}\right) e^{-\frac{\pi y}{2}} \in \R,
+\]
+and therefore $h_y(0) = \ImPart\bigl(F_c(1 + i y) J_y(0)\bigr) = 0$.
+\end{itemize}
+Next differentiate $h_y(u)$:
+\[
+h_y'(u) = -\cos\!\left(\frac{\pi c}{2} - c u\right) e^{-y u}\,\ImPart\!\bigl(F_c(1 + i y) e^{i u}\bigr).
+\]
+Set $A := \RePart F_c(1 + i y)$ and $B := -\ImPart F_c(1 + i y) > 0$ (Lemma~\ref{lem:zerofree}(ii)), and define $u_\star := \frac{\pi}{2} - \arctan(A/B) \in (0, \pi)$. Since $\tan(\frac{\pi}{2} - u_\star) = A/B$ and $\sin u_\star = \cos(\arctan(A/B)) > 0$, we have
+\[
+-\ImPart\!\bigl(F_c(1 + i y) e^{i u}\bigr) = B\cos u - A\sin u = B\bigl(\cos u - \tan(\tfrac{\pi}{2} - u_\star)\sin u\bigr) = \frac{B}{\sin u_\star}\sin(u_\star - u).
+\]
+Because $\cos(\frac{\pi c}{2} - c u) > 0$ and $e^{-yu} > 0$ on $(0, \pi)$, it follows that $h_y'(u) > 0$ for $u \in (0, u_\star)$ and $h_y'(u) < 0$ for $u \in (u_\star, \pi)$. Thus $h_y$ is strictly increasing on $[0, u_\star]$ from $h_y(0) = 0$ and strictly decreasing on $[u_\star, \pi]$ to $h_y(\pi) = 0$. Consequently $h_y(u) > 0$ for every $u \in (0, \pi)$, and~\eqref{eq:Ik-contour} gives $I_k(u) > 0$.
+\end{proof}
+
+Figure~\ref{fig:dual-kernel} illustrates the extremal wave $\phi_c^\star$, the positive even radial envelope $r_c(t) := r_{\lfloor |t|/\pi\rfloor}(|t|)$ and dual witness $(a, b)$, and the unimodal positivity of $h_y(u)$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_dual_kernel.pdf}
+\caption{Anatomy of the closed-form dual certificate for Theorem~\ref{thm:nbf} ($c = 0.6$): (a)~the extremal sine-triangle wave $\phi_c^\star(t)$ together with the pointwise nonnegative radial envelope $r_c(t) \ge 0$ (satisfying $2\int_0^\infty r_c(t)\,dt = \sin(\frac{\pi c}{2})$) and aligned dual witness components $a(t), b(t)$; (b)~unimodal positivity of $h_y(u) > 0$ on $(0,\pi)$ with $h_y(0) = h_y(\pi) = 0$ across vertical heights $y \in \{0.25, 0.6, 1.2, 2.5, 5\}$.}
+\label{fig:dual-kernel}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:nbf}]
+By translation invariance and replacing $\phi$ by $-\phi$, it suffices to prove $\phi(0) \le \sin(\frac{\pi c}{2})$.
+For each $k \in \N_0$ and $t \in [k\pi, (k+1)\pi]$, define $r_k(t) := c I_k(t - k\pi)/\cos^2\alpha_k(t) \ge 0$ (by Lemma~\ref{lem:positivity} and continuity at endpoints), $a_k(t) := (-1)^k r_k(t)\sin\alpha_k(t)$, and $b_k(t) := -(-1)^k r_k(t)\cos\alpha_k(t) = -(-1)^k c I_k(t - k\pi)/\cos\alpha_k(t)$. Differentiating $b_k$ yields $b_k'(t) = c(a_k(t) + \nu_c(t))$ on $[k\pi, (k+1)\pi]$, with boundary values $b_0(0) = -c/2$, $b_k(k\pi) = 0$ ($k \ge 1$) by Lemma~\ref{lem:moments}, and $b_k((k+1)\pi) = 0$ for all $k \ge 0$.
+
+Let $N \ge 1$ be any integer. For any function $\psi$ that is absolutely continuous on each $[k\pi, (k+1)\pi]$ ($0 \le k < N$), integrating by parts on each $[k\pi,(k+1)\pi]$ and summing over $k = 0, \dots, N-1$ gives
+\begin{equation}
+\label{eq:finite-N-ibp}
+\sum_{k=0}^{N-1} \int_{k\pi}^{(k+1)\pi} \left(a_k(t)\psi(t) + \frac{1}{c} b_k(t)\psi'(t)\right) dt = \frac{1}{2}\psi(0) - \int_0^{N\pi} \nu_c(t)\psi(t)\,dt.
+\end{equation}
+Since $a_k(t)^2 + b_k(t)^2 = r_k(t)^2$ and $r_k(t) \ge 0$, applying Cauchy--Schwarz together with~\eqref{eq:spherical-speed} to both $\psi(t) = \phi(t)$ and $\psi(t) = \phi(-t)$ (using evenness of $\nu_c$) and adding the two inequalities yields
+\begin{equation}
+\label{eq:finite-N-upper}
+\phi(0) - \int_{-N\pi}^{N\pi} \nu_c(t)\phi(t)\,dt \le 2\sum_{k=0}^{N-1} \int_{k\pi}^{(k+1)\pi} r_k(t)\,dt.
+\end{equation}
+On the other hand, for the extremal wave $\phi_c^\star(t) = \sin(c\arcsin(\cos t))$—which is even, satisfies $\phi_c^\star(0) = \sin(\frac{\pi c}{2})$, and equals $(-1)^k\sin\alpha_k(t)$ with $(\phi_c^\star)'(t)/c = -(-1)^k\cos\alpha_k(t)$ on $(k\pi,(k+1)\pi)$—Cauchy--Schwarz is an \emph{exact equality} a.e., so~\eqref{eq:finite-N-ibp} applied to $\phi_c^\star$ gives
+\begin{equation}
+\label{eq:finite-N-star}
+2\sum_{k=0}^{N-1} \int_{k\pi}^{(k+1)\pi} r_k(t)\,dt = \sin\!\left(\frac{\pi c}{2}\right) - \int_{-N\pi}^{N\pi} \nu_c(t)\phi_c^\star(t)\,dt.
+\end{equation}
+Comparing~\eqref{eq:finite-N-upper} and~\eqref{eq:finite-N-star} cancels the finite sum identically for every $N \ge 1$:
+\begin{equation}
+\label{eq:finite-N-diff}
+\phi(0) - \int_{-N\pi}^{N\pi} \nu_c(t)\phi(t)\,dt \le \sin\!\left(\frac{\pi c}{2}\right) - \int_{-N\pi}^{N\pi} \nu_c(t)\phi_c^\star(t)\,dt.
+\end{equation}
+By dominated convergence ($\nu_c \in L^1(\R)$ and $|\phi| \le 1$), $\int_{-N\pi}^{N\pi} \nu_c(t)\phi(t)\,dt \to \int_\R \nu_c(t)\phi(t)\,dt = 0$ as $N \to \infty$.
+
+It remains only to show $\int_{-N\pi}^{N\pi} \nu_c(t)\phi_c^\star(t)\,dt \to 0$ as $N \to \infty$ (without appealing to Fourier series convergence). By Fubini's theorem and $\pi$-antiperiodicity $\phi_c^\star(m\pi + u) = (-1)^m \phi_c^\star(u)$,
+\[
+\int_{-N\pi}^{N\pi} \nu_c(t)\phi_c^\star(t)\,dt = \frac{1}{2\pi}\int_{-1}^{1} F_c(x)\,Q(x)\!\left(\sum_{m=-N}^{N-1} (-e^{i\pi x})^m\right) dx,
+\]
+where $Q(x) := \int_0^\pi \phi_c^\star(u) e^{i x u}\,du$ is entire. Since
+\[
+2 e^{i\pi x/2}\cos\!\left(\frac{\pi x}{2}\right) \sum_{m=-N}^{N-1} (-e^{i\pi x})^m = (1 + e^{i\pi x}) \sum_{m=-N}^{N-1} (-e^{i\pi x})^m = (-1)^N \bigl(-2i\sin(N\pi x)\bigr),
+\]
+the factor $\cos(\frac{\pi x}{2})$ in $F_c(x)$ cancels the pole of the geometric sum identically, yielding
+\[
+\int_{-N\pi}^{N\pi} \nu_c(t)\phi_c^\star(t)\,dt = \frac{(-1)^{N+1} i}{2} \int_{-1}^{1} g(x)\sin(N\pi x)\,dx, \qquad g(x) := \frac{\cos(\frac{\pi c}{2}) e^{-i\pi x/2} Q(x)}{\widehat{\chi}_c(x)}.
+\]
+Since $g$ is holomorphic on an open neighborhood of $[-1, 1]$ (Lemma~\ref{lem:zerofree}(i)), a single integration by parts yields $|\int_{-1}^1 g(x)\sin(N\pi x)\,dx| = O(N^{-1}) \to 0$ as $N \to \infty$. Letting $N \to \infty$ in~\eqref{eq:finite-N-diff} proves $\phi(0) \le \sin(\frac{\pi c}{2})$, and~\eqref{eq:finite-N-star} simultaneously establishes $2\int_0^\infty r_c(t)\,dt = \sin(\frac{\pi c}{2})$ (where $r_c(t) := r_{\lfloor |t|/\pi\rfloor}(|t|)$) and exact sharpness at $\phi_c^\star$.
+
+Finally, to verify the equivalence of~\eqref{eq:spherical-speed} with $\arcsin \circ \phi$ being $c$-Lipschitz across points where $\phi(t) = \pm 1$: if $\theta := \arcsin \circ \phi$ is $c$-Lipschitz, then $\phi = \sin \circ \theta$ is $c$-Lipschitz with $\phi'(t) = \cos(\theta(t))\theta'(t)$ a.e., giving $\phi(t)^2 + (\phi'(t)/c)^2 = \sin^2\theta(t) + \cos^2\theta(t)(\theta'(t)/c)^2 \le 1$; conversely, if $\phi$ is Lipschitz and obeys~\eqref{eq:spherical-speed} a.e., then for every $\varepsilon \in (0,1)$ the regularized curve $\psi_\varepsilon := (1 - \varepsilon)\phi$ stays in $[-(1-\varepsilon), 1-\varepsilon]$, so $\theta_\varepsilon := \arcsin \circ \psi_\varepsilon$ is Lipschitz with $|\theta_\varepsilon'(t)| = (1-\varepsilon)|\phi'(t)|/\sqrt{1 - \psi_\varepsilon(t)^2} \le (1-\varepsilon)c \le c$ a.e., hence $|\theta_\varepsilon(x) - \theta_\varepsilon(y)| \le c|x - y|$; letting $\varepsilon \to 0^+$ yields $|\arcsin\phi(x) - \arcsin\phi(y)| \le c|x - y|$.
+\end{proof}
+
+\begin{remark}[High-pass orthogonality of $\nu_c$]
+\label{rem:highpass}
+For every $|\omega| \ge 1$, $\int_\R \nu_c(t)\sin(\omega t)\,dt = 0$ by oddness, and $\int_\R \nu_c(t)\cos(\omega t)\,dt = 0$: for $\omega > 1$, Fubini gives $\int_{-R}^R \nu_c(t)e^{i\omega t}\,dt = \frac{1}{\pi}\int_{-1}^1 \frac{F_c(x)}{\omega + x}\sin(R(\omega + x))\,dx = O(R^{-1}) \to 0$ by one integration by parts; $\omega = 1$ follows by continuity of $\omega \mapsto \int_\R \nu_c(t)\cos(\omega t)\,dt$ (dominated convergence), and $\omega \le -1$ by evenness.
+
+More generally, for \emph{any} $\phi \in L^\infty(\R)$ whose distributional Fourier transform satisfies $\supp(\hat{\phi}) \subset (-\infty,-1]\cup[1,\infty)$, we have $\int_\R \nu_c(t)\phi(t + t_0)\,dt = 0$ for all $t_0 \in \R$: pick a nonnegative mollifier $\rho \in C_c^\infty(-1,1)$ with $\int_\R \rho = 1$, set $\rho_\varepsilon(\xi) := \varepsilon^{-1}\rho(\xi/\varepsilon)$, and for $r \in (0,1)$ and $\varepsilon \in (0, 1 - r)$ define $\nu_c^{(r)}(t) := r\nu_c(r t)$ and $\eta_{r,\varepsilon}(t) := \nu_c^{(r)}(t)\check{\rho}(\varepsilon t)$, where $\check{\rho}(s) := \int_\R \rho(\xi)e^{is\xi}\,d\xi$. Then $\eta_{r,\varepsilon} \in \mathcal{S}(\R)$ has $\widehat{\eta_{r,\varepsilon}} = (F_c(\cdot/r)\mathbf{1}_{[-r,r]}) * \rho_\varepsilon \in C_c^\infty(-1,1)$, so distributional pairing with $\hat{\phi}$ vanishes: $\int_\R \eta_{r,\varepsilon}(t)\phi(t+t_0)\,dt = 0$. Since $|\check{\rho}(\varepsilon t)| \le 1$ and $\check{\rho}(\varepsilon t) \to 1$ pointwise as $\varepsilon \to 0^+$, dominated convergence yields $\|\eta_{r,\varepsilon} - \nu_c^{(r)}\|_{L^1} \to 0$, and $L^1$-continuity of dilations yields $\|\nu_c^{(r)} - \nu_c\|_{L^1} \to 0$ as $r \to 1^-$. Letting $\varepsilon \to 0^+$ and then $r \to 1^-$ gives $\int_\R \nu_c(t)\phi(t + t_0)\,dt = 0$.
+\end{remark}
+
+% ============================================================================
+\section{Spherical Geometry and Proof of Theorems~\ref{thm:bdm} and~\ref{thm:sin2theta}}
+\label{sec:proof-thm23}
+
+\begin{lemma}[Spherical Bessel Inequality]
+\label{lem:bessel}
+Let $\Hilb$ be a complex Hilbert space, let $x : \R \to \Hilb$ be a $C^1$ curve of unit vectors ($\|x(t)\| = 1$ for all $t \in \R$) with $\|x'(t)\| \le L$ ($L > 0$), and let $u \in \Hilb$ satisfy $\|u\| = 1$. Then $\phi(t) := \RePart\langle u, x(t)\rangle$ is $C^1$, $L$-Lipschitz, bounded by $1$, and satisfies
+\[
+\phi(t)^2 + \left(\frac{\phi'(t)}{L}\right)^2 \le 1 \qquad \text{for every } t \in \R.
+\]
+\end{lemma}
+
+\begin{proof}
+Differentiating $\|x(t)\|^2 \equiv 1$ yields $\RePart\langle x(t), x'(t)\rangle = 0$ for every $t \in \R$. If $x'(t) = 0$, then $\phi'(t) = 0$ and $\phi(t)^2 \le \|u\|^2\|x(t)\|^2 = 1$. Otherwise $\|x'(t)\| > 0$; setting $a := \RePart\langle u, x(t)\rangle = \phi(t)$ and $b := \RePart\langle u, x'(t)\rangle / \|x'(t)\|^2 = \phi'(t)/\|x'(t)\|^2$, expanding the real inner product norm gives
+\[
+0 \le \|u - a x(t) - b x'(t)\|^2 = \|u\|^2 - a^2 - \frac{\phi'(t)^2}{\|x'(t)\|^2} = 1 - \phi(t)^2 - \frac{\phi'(t)^2}{\|x'(t)\|^2}.
+\]
+Since $\|x'(t)\| \le L$, we conclude $\phi(t)^2 + (\phi'(t)/L)^2 \le \phi(t)^2 + (\phi'(t)/\|x'(t)\|)^2 \le 1$.
+\end{proof}
+
+\begin{lemma}[Smoothness of Interaction Unitary Flows]
+\label{lem:stone-smooth}
+Let $A$ be a (possibly unbounded) self-adjoint operator on $\Hilb$, let $V \in \mathcal{B}(\Hilb)$ be bounded self-adjoint, and set $H := A + V$ on $\Dom(H) = \Dom(A)$. Define the unitary family $W(t) := e^{itA}e^{-itH}$. Then for \emph{every} $x \in \Hilb$, both $t \mapsto W(t) x$ and $t \mapsto W(t)^* x = e^{itH}e^{-itA} x$ belong to $C^1(\R; \Hilb)$ with
+\[
+\frac{d}{dt}(W(t)x) = -i e^{itA} V e^{-itH} x, \qquad \frac{d}{dt}(W(t)^* x) = i e^{itH} V e^{-itA} x,
+\]
+and consequently $\|(W(t)x)'\| \le \|V\|\|x\|$ and $\|(W(t)^* x)'\| \le \|V\|\|x\|$ for every $t \in \R$.
+\end{lemma}
+
+\begin{proof}
+For $x \in \Dom(A) = \Dom(H)$, Stone's theorem gives $e^{-itH}x \in \Dom(A)$ and
+\[
+\frac{d}{dt}\bigl(e^{itA}e^{-itH}x\bigr) = i e^{itA}(A - H)e^{-itH}x = -i e^{itA} V e^{-itH}x.
+\]
+Integrating over $[t_1, t_2]$ yields
+\begin{equation}
+\label{eq:duhamel}
+W(t_2)x - W(t_1)x = -i \int_{t_1}^{t_2} e^{isA} V e^{-isH}x\,ds.
+\end{equation}
+Since both sides of~\eqref{eq:duhamel} are bounded linear operators in $x$ and $\Dom(A)$ is dense in $\Hilb$,~\eqref{eq:duhamel} holds for all $x \in \Hilb$. Because $s \mapsto e^{isA} V e^{-isH} x$ is strongly continuous, the fundamental theorem of calculus for Bochner integrals implies $W(\cdot)x \in C^1(\R;\Hilb)$ with the stated derivative and norm bound. Swapping $(A, H)$ yields the formula for $W(t)^* x$.
+\end{proof}
+
+\begin{lemma}[High-Pass Orthogonality of Spectral Matrix Elements]
+\label{lem:spec-orth}
+Let $A, B$ be (possibly unbounded) self-adjoint operators on a complex Hilbert space $\Hilb$, let $E_1, E_2 \subset \R$ be Borel sets with $\dist(E_1, E_2) \ge \delta > 0$, let $T \in \mathcal{B}(\Hilb)$ be bounded, and let $u \in \ran E_A(E_1)$ and $v \in \ran E_B(E_2)$. Then for every $c \in (0, 1)$ and $t_0 \in \R$,
+\[
+\int_\R \nu_c(t)\,\RePart\!\left\langle u,\, e^{i\frac{t + t_0}{\delta} A}\,T\,e^{-i\frac{t + t_0}{\delta} B} v \right\rangle dt = 0.
+\]
+\end{lemma}
+
+\begin{proof}
+Replacing $u$ by $e^{-i(t_0/\delta)A}u \in \ran E_A(E_1)$ and $v$ by $e^{-i(t_0/\delta)B}v \in \ran E_B(E_2)$, we may assume $t_0 = 0$. For each integer $n \ge 1$, partition $[-n, n)$ into $2n^2$ half-open intervals $I_k := [-n + \frac{k}{n}, -n + \frac{k+1}{n})$ ($0 \le k < 2n^2$) of length $1/n$ (a standard spectral-slicing approximation, also used in~\cite{Esa2026SP01}). For each $k$ with $E_1 \cap I_k \ne \emptyset$, select $\lambda_k \in E_1 \cap I_k$ and set $u_k := E_A(E_1 \cap I_k)u$; similarly, for each $j$ with $E_2 \cap I_j \ne \emptyset$, select $\mu_j \in E_2 \cap I_j$ and set $v_j := E_B(E_2 \cap I_j)v$. Define the finite sums
+\[
+U_n(t) := \sum_k e^{-i(\lambda_k/\delta)t} u_k, \qquad V_n(t) := \sum_j e^{-i(\mu_j/\delta)t} v_j.
+\]
+By pairwise orthogonality of the spectral pieces, $\|U_n(t)\|^2 = \sum_k \|u_k\|^2 \le \|u\|^2$ and $\|V_n(t)\|^2 = \sum_j \|v_j\|^2 \le \|v\|^2$ for all $t \in \R$. For every pair $(k, j)$, since $\lambda_k \in E_1$ and $\mu_j \in E_2$, we have $|\frac{\lambda_k - \mu_j}{\delta}| \ge 1$, so linearity and Remark~\ref{rem:highpass} yield
+\[
+\int_\R \nu_c(t)\,\RePart\langle U_n(t), T V_n(t)\rangle\,dt = \sum_{k,j} \int_\R \nu_c(t)\,\RePart\!\left(e^{i\frac{\lambda_k - \mu_j}{\delta}t}\langle u_k, T v_j\rangle\right) dt = 0.
+\]
+For each fixed $t \in \R$, letting $\mu_{A,u}(S) := \|E_A(S)u\|^2$, spectral calculus and orthogonality give
+\begin{align*}
+\|e^{-i(t/\delta)A}u - U_n(t)\|^2
+&= \sum_k \int_{E_1 \cap I_k} \bigl|e^{-i(s/\delta)t} - e^{-i(\lambda_k/\delta)t}\bigr|^2\,d\mu_{A,u}(s) + \mu_{A,u}(E_1 \setminus [-n, n)) \\
+&\le \frac{t^2}{\delta^2 n^2}\|u\|^2 + \mu_{A,u}(\R \setminus [-n, n)) \to 0 \qquad (n \to \infty),
+\end{align*}
+and identically $\|e^{-i(t/\delta)B}v - V_n(t)\| \to 0$. Hence
+\[
+\RePart\langle U_n(t), T V_n(t)\rangle \to \RePart\langle e^{-i(t/\delta)A}u, T e^{-i(t/\delta)B}v\rangle = \RePart\langle u, e^{i(t/\delta)A}T e^{-i(t/\delta)B}v\rangle
+\]
+pointwise on $\R$. Since $|\nu_c(t)\,\RePart\langle U_n(t), T V_n(t)\rangle| \le |\nu_c(t)|\,\|T\|\,\|u\|\,\|v\| \in L^1(\R)$ (Lemma~\ref{lem:contour}), dominated convergence completes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bdm}]
+The boundary cases $\|V\| = 0$ (where $E_A(E_1)E_A(E_2) = 0$) and $\|V\| = \delta$ (where $\sin(\pi/2) = 1 \ge \|E_A(E_1)E_H(E_2)\|$) are immediate. Assume $c := \|V\|/\delta \in (0, 1)$. Let $u \in \ran E_A(E_1)$ and $v \in \ran E_H(E_2)$ be arbitrary unit vectors, and set $x(t) := W(t/\delta) v = e^{i(t/\delta)A} e^{-i(t/\delta)H} v$ and $\phi(t) := \RePart\langle u, x(t)\rangle$.
+
+By Lemma~\ref{lem:stone-smooth}, $x \in C^1(\R;\Hilb)$ with $\|x(t)\| = 1$ and $\|x'(t)\| \le \|V\|/\delta = c$, so Lemma~\ref{lem:bessel} yields $\phi(t)^2 + (\phi'(t)/c)^2 \le 1$ everywhere. Applying Lemma~\ref{lem:spec-orth} with $B = H$ and $T = I$ gives $\int_\R \nu_c(t)\phi(t + t_0)\,dt = 0$ for all $t_0 \in \R$. Theorem~\ref{thm:nbf} therefore implies $\RePart\langle u, v\rangle = \phi(0) \le \sin(\frac{\pi c}{2})$. Rotating $u$ by a unit phase gives $|\langle u, v\rangle| \le \sin(\frac{\pi c}{2})$ for all unit $u \in \ran E_A(E_1)$, $v \in \ran E_H(E_2)$, hence $\|E_A(E_1) E_H(E_2)\| \le \sin(\frac{\pi}{2}\frac{\|V\|}{\delta})$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sin2theta}]
+Set $R_Q := I - 2Q$. Then $R_Q$ is a self-adjoint unitary involution ($R_Q^* = R_Q$, $R_Q^2 = I$) commuting with $H = A + V$, hence commuting with $e^{itH}$ for all $t \in \R$. Moreover, $P R_Q (I - P) = -2 P Q (I - P)$, so $2\|PQ(I-P)\| = \|P R_Q (I-P)\| \le 1$. The cases $\|V\| = 0$ (where $Q$ commutes with $A$ and hence with $P$, giving $PQ(I-P) = 0$) and $\|V\| = d/2$ (where $\sin(\pi/2) = 1$) are immediate.
+
+Assume $c := 2\|V\|/d \in (0, 1)$. Let $u \in \ran P$ and $v \in \ran(I - P)$ be arbitrary unit vectors, and define the unitary reflection flow
+\[
+y(t) := e^{i(t/d)A} R_Q e^{-i(t/d)A} v = W(t/d) R_Q W(t/d)^* v,
+\]
+where the second equality uses $e^{-i(t/d)H} R_Q e^{i(t/d)H} = R_Q$ (strong commutativity of $Q$ with $H$). By Lemma~\ref{lem:stone-smooth}, $t \mapsto y(t)$ is $C^1(\R; \Hilb)$ with $\|y(t)\| = 1$; since $W(s)$ is uniformly bounded ($\|W(s)\| = 1$) and strongly continuous with strong derivatives $W'(s) = -ie^{isA}Ve^{-isH}$ and $(W^*)'(s) = i e^{isH}Ve^{-isA}$, the strong product rule gives
+\[
+\|y'(t)\| = \frac{1}{d}\Bigl\|W'(t/d) R_Q W(t/d)^* v + W(t/d) R_Q (W^*)'(t/d) v\Bigr\| \le \frac{\|V\|}{d} + \frac{\|V\|}{d} = c.
+\]
+Hence $\phi(t) := \RePart\langle u, y(t)\rangle$ satisfies $\phi(t)^2 + (\phi'(t)/c)^2 \le 1$ everywhere by Lemma~\ref{lem:bessel}. Applying Lemma~\ref{lem:spec-orth} with $B = A$, $E_1 = \sigma$, $E_2 = \Sigma$, $\delta = d$, and $T = R_Q$ yields $\int_\R \nu_c(t)\phi(t+t_0)\,dt = 0$ for all $t_0 \in \R$. Theorem~\ref{thm:nbf} therefore implies $\RePart\langle u, R_Q v\rangle = \phi(0) \le \sin(\frac{\pi c}{2}) = \sin(\pi\frac{\|V\|}{d})$. Rotating $u$ yields $|\langle u, R_Q v\rangle| \le \sin(\pi\frac{\|V\|}{d})$, so $2\|P Q (I - P)\| = \|P R_Q (I - P)\| \le \sin(\pi\frac{\|V\|}{d})$.
+\end{proof}
+
+We now establish global sharpness of Theorems~\ref{thm:bdm},~\ref{thm:sin2theta}, and~\ref{thm:sp01}. A closely related differential-operator construction—using $i\partial_\theta$, the projection onto even harmonics, and the non-periodic linear phase $e^{2itx}$—appears in Makarov--Seelmann~\cite[Section~5]{MakarovSeelmann2010}; replacing the linear phase by the periodic triangular phase $e^{ic|\theta|}$ keeps $V = c\sign(\sin\theta)$ a bounded self-adjoint perturbation on the same domain $H^1_{\mathrm{per}}(-\pi,\pi)$, yielding exact equality at every $c$.
+
+\begin{proposition}[Exact Sharpness of Theorems~\ref{thm:bdm},~\ref{thm:sin2theta}, and~\ref{thm:sp01}]
+\label{prop:sharpness}
+On $\Hilb = L^2(-\pi, \pi)$ with periodic boundary conditions, let $A := i\frac{d}{d\theta}$ ($\Dom(A) = H^1_{\mathrm{per}}(-\pi,\pi)$, $\sigma(A) = \Z$) and let $V$ be multiplication by $c\sign(\sin\theta)$ ($c \in [0, 1]$), so $\|V\| = c$. Take $\sigma = E_1 = 2\Z$ and $\Sigma = E_2 = 2\Z + 1$ (so $d = \delta = 1$), $P = E_A(2\Z)$, and $Q = E_H(2\Z)$ where $H = A + V$. Then:
+\begin{enumerate}[label=(\roman*)]
+\item $\sigma(H) = \Z$ for every $c \in [0,1]$, with $H = G A G^*$ for the unitary multiplication operator $(G\psi)(\theta) = e^{ic|\theta|}\psi(\theta)$ ($\theta \in [-\pi,\pi]$);
+\item $\|E_A(2\Z)E_H(2\Z+1)\| = \|P - Q\| = \sin(\frac{\pi c}{2})$ for every $c \in [0, 1]$;
+\item $2\|P Q (I - P)\| = \sin(\pi c)$ for every $c \in [0, 1/2]$;
+\item for every $c \in [0, 1/2)$, $E_H(\Ocal_{1/2}(2\Z)) = Q$, attaining equality in Theorem~\ref{thm:sp01}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $|\theta|$ is Lipschitz and $2\pi$-periodic on $[-\pi,\pi]$ with $\frac{d}{d\theta}|\theta| = \sign(\sin\theta)$ a.e.\ on $(-\pi,\pi)$, multiplication by $e^{ic|\theta|}$ preserves $H^1_{\mathrm{per}}(-\pi,\pi)$ and satisfies $G^* A G \psi = A\psi - c\sign(\sin\theta)\psi$, hence $H = A + V = G A G^*$. Thus $\sigma(H) = \sigma(A) = \Z$ and $Q = E_H(2\Z) = G P G^*$, proving~(i) and~(iv).
+
+Observe that $P = E_A(2\Z) = \frac{1}{2}(I + S_\pi)$ where $(S_\pi\psi)(\theta) = \psi(\theta + \pi)$ (modulo $2\pi$) is the $\pi$-shift. Decompose $L^2(-\pi,\pi) \cong L^2((0,\pi); \C^2)$ via $\psi \mapsto (\psi(\theta), \psi(\theta - \pi))$ for $\theta \in (0,\pi)$. On each fiber at $\theta \in (0,\pi)$, since $|\theta| - |\theta - \pi| = \theta - (\pi - \theta) = 2\theta - \pi$, letting $\alpha(\theta) := c(\theta - \frac{\pi}{2}) \in (-\frac{\pi c}{2}, \frac{\pi c}{2})$, we have
+\[
+P(\theta) = \frac{1}{2}\begin{pmatrix} 1 & 1 \\ 1 & 1 \end{pmatrix}, \qquad
+Q(\theta) = G(\theta) P(\theta) G(\theta)^* = \frac{1}{2}\begin{pmatrix} 1 & e^{2i\alpha(\theta)} \\ e^{-2i\alpha(\theta)} & 1 \end{pmatrix}.
+\]
+In the orthonormal eigenbasis $v_\pm = \frac{1}{\sqrt{2}}(1, \pm 1)^T$ of $P(\theta)$, $P(\theta) = \mathrm{diag}(1,0)$ and
+\[
+Q(\theta) \cong \begin{pmatrix} \cos^2\alpha(\theta) & -i\sin\alpha(\theta)\cos\alpha(\theta) \\ i\sin\alpha(\theta)\cos\alpha(\theta) & \sin^2\alpha(\theta) \end{pmatrix}.
+\]
+Therefore $\|P(\theta)(I - Q(\theta))\| = \|P(\theta) - Q(\theta)\| = |\sin\alpha(\theta)|$ and $2\|P(\theta)Q(\theta)(I-P(\theta))\| = |\sin(2\alpha(\theta))|$. Taking the essential supremum over $\theta \in (0,\pi)$ (i.e., $|\alpha| < \frac{\pi c}{2}$) yields $\|P(I-Q)\| = \|P-Q\| = \sin(\frac{\pi c}{2})$ for $c \in [0,1]$ and $2\|PQ(I-P)\| = \sin(\pi c)$ for $c \in [0, 1/2]$.
+\end{proof}
+
+% ============================================================================
+\section{Proof of Theorem~\ref{thm:sp01} (\texttt{SP-01}) and Corollary~\ref{cor:sp02} (\texttt{SP-02})}
+\label{sec:proof-thm45}
+
+We begin with two elementary Hilbert-space identities for orthogonal projections (part~(i) and the algebraic identity $XX^* = T - T^2$ of Lemma~\ref{lem:proj-algebra}, together with Lemma~\ref{lem:proj-triangle}, are formally verified in \texttt{SphericalGeometry.lean} for arbitrary complex Hilbert spaces).
+
+\begin{lemma}[Projection Norm and $\sin 2\Theta$ Algebraic Identities]
+\label{lem:proj-algebra}
+For any two orthogonal projections $P, Q \in \mathcal{B}(\Hilb)$:
+\begin{enumerate}[label=(\roman*)]
+\item $\|P - Q\| = \max\bigl(\|P(I - Q)\|,\ \|(I - P)Q\|\bigr) \le 1$;
+\item setting $X := P Q (I - P)$ and $T := P(I - Q)P$, one has $X X^* = T - T^2$, $0 \le T \le I$, $\|T\| = \|P(I-Q)\|^2$, and $\|X\|^2 = \|T - T^2\| = \sup_{\tau \in \sigma(T)} \tau(1 - \tau)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(i), note $(P-Q)x = P(I-Q)x - (I-P)Qx$ is an orthogonal sum, so $\|(P-Q)x\|^2 = \|P(I-Q)x\|^2 + \|(I-P)Qx\|^2$; applying Pythagoras $\|x\|^2 = \|Qx\|^2 + \|(I-Q)x\|^2$ yields $\|P-Q\| \le \max(\|P(I-Q)\|, \|(I-P)Q\|)$, and the reverse inequality is immediate. For~(ii), $X^* = (I-P)QP$, so $XX^* = PQ(I-P)QP = PQP - PQPQP$, while $T = P - PQP$ satisfies $T - T^2 = P - PQP - (P - 2PQP + PQPQP) = PQP - PQPQP = XX^*$. Since $T = (P(I-Q))(P(I-Q))^*$, the $C^*$-identity gives $\|T\| = \|P(I-Q)\|^2$ and $\|X\|^2 = \|XX^*\| = \|T - T^2\|$. Since $T$ is self-adjoint with $0 \le T \le I$, the spectral mapping theorem yields $\|T - T^2\| = \sup_{\tau \in \sigma(T)} \tau(1-\tau)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sp01}]
+Assume $\|V\| < d/2$, and set $\varepsilon := d/2 - \|V\| > 0$. Consider the homotopy $H_t := A + tV$ ($t \in [0,1]$) and $Q_t := E_{H_t}(\Ocal_{d/2}(\sigma))$. For every $t \in [0,1]$, standard spectral perturbation ($\dist(\lambda, \sigma(A)) \le \|tV\| \le \|V\|$) implies $\sigma(H_t) \subset E_1 \cup E_2$, where
+\[
+E_1 := \{\lambda \in \R : \dist(\lambda, \sigma) \le \|V\|\}, \qquad E_2 := \{\lambda \in \R : \dist(\lambda, \Sigma) \le \|V\|\}.
+\]
+Since $\dist(E_1, E_2) \ge d - 2\|V\| = 2\varepsilon > 0$ and $E_1 \subset \Ocal_{d/2}(\sigma)$ while $E_2 \cap \Ocal_{d/2}(\sigma) = \emptyset$, we have $Q_t = E_{H_t}(E_1)$ and $I - Q_t = E_{H_t}(E_2)$ for all $t \in [0, 1]$. For any $s, t \in [0,1]$ with $|t - s|\|V\| \le 2\varepsilon$, Theorem~\ref{thm:bdm} and Lemma~\ref{lem:proj-algebra}(i) give
+\[
+\|Q_s - Q_t\| = \max\bigl(\|Q_s(I - Q_t)\|,\ \|(I - Q_s)Q_t\|\bigr) \le \sin\!\left(\frac{\pi}{2}\frac{|t-s|\|V\|}{2\varepsilon}\right) \to 0 \quad (t \to s).
+\]
+Hence $g(t) := \|P - Q_t\|$ is continuous on $[0, 1]$ with $g(0) = \|P - P\| = 0$.
+
+Now fix any $t \in [0, 1]$ and set $\theta_t := \frac{\pi}{2}\frac{t\|V\|}{d} \in [0, \frac{\pi}{4})$. Because $Q_t$ commutes with $H_t = A + tV$, Theorem~\ref{thm:sin2theta} yields
+\[
+2\|P Q_t (I - P)\| \le \sin(2\theta_t) < 1.
+\]
+Let $T_t := P(I - Q_t)P$. By Lemma~\ref{lem:proj-algebra}(ii), every $\tau \in \sigma(T_t) \subset [0, 1]$ satisfies
+\begin{equation}
+\label{eq:tau-quad}
+4\tau(1 - \tau) \le 4\|P Q_t (I - P)\|^2 \le \sin^2(2\theta_t) < 1.
+\end{equation}
+Therefore $\frac{1}{2} \notin \sigma(T_t)$. Since $T_t \ge 0$, its norm $\|T_t\| = \max\sigma(T_t)$ cannot equal $\frac{1}{2}$, so $\|P(I - Q_t)\| = \sqrt{\|T_t\|} \ne \frac{1}{\sqrt{2}}$. Replacing $(P, Q_t)$ by $(I - P, I - Q_t)$ and noting $\|(I-P)(I-Q_t)P\| = \|(PQ_t(I-P))^*\| = \|PQ_t(I-P)\|$ shows $\|(I-P)Q_t\| \ne \frac{1}{\sqrt{2}}$ as well. By Lemma~\ref{lem:proj-algebra}(i), $g(t) \ne \frac{1}{\sqrt{2}}$ for all $t \in [0,1]$.
+
+By the intermediate value theorem applied to $g$ on $[0, 1]$ starting from $g(0) = 0 < \frac{1}{\sqrt{2}}$, we obtain $g(t) < \frac{1}{\sqrt{2}}$ for every $t \in [0,1]$. At $t = 1$, this gives $\|T_1\| = \|P(I-Q)\|^2 < \frac{1}{2}$, so $\sigma(T_1) \subset [0, \frac{1}{2})$. Setting $s := \sin^2(\theta_1) = \sin^2(\frac{\pi}{2}\frac{\|V\|}{d}) < \frac{1}{2}$, inequality~\eqref{eq:tau-quad} reads
+\[
+4\tau(1 - \tau) \le \sin^2(2\theta_1) = 4s(1 - s) \iff (s - \tau)(1 - s - \tau) \ge 0.
+\]
+Since $\tau < \frac{1}{2}$ and $s < \frac{1}{2}$, we have $1 - s - \tau > 0$ and thus $\tau \le s$ for all $\tau \in \sigma(T_1)$. Hence $\|P(I-Q)\| = \sqrt{\|T_1\|} \le \sqrt{s} = \sin(\frac{\pi}{2}\frac{\|V\|}{d})$. The symmetric argument gives $\|(I-P)Q\| \le \sin(\frac{\pi}{2}\frac{\|V\|}{d})$, and Lemma~\ref{lem:proj-algebra}(i) concludes $\|P - Q\| \le \sin(\frac{\pi}{2}\frac{\|V\|}{d}) < \frac{1}{\sqrt{2}}$.
+\end{proof}
+
+To deduce Corollary~\ref{cor:sp02}, we record two short, self-contained lemmas: sharp off-diagonal spectral localization (originally proved in~\cite{KostrykinMakarovMotovilov2007}; the sign-flip quadratic-estimate proof below extends the argument used in Davis's December~2026 note~\cite{Davis2026} to arbitrary $\Delta > \delta_{\mathrm{off}}(\|V\|)$) and the projection geodesic angle triangle inequality~\cite{MakarovSeelmann2015} (proved via the 3-line spherical triangle inequality).
+
+\begin{lemma}[Sharp Off-Diagonal Spectral Localization]
+\label{lem:offdiag-loc}
+Let $A$ be a (possibly unbounded) self-adjoint operator on $\Hilb$ with separated spectrum $\sigma(A) = \sigma \cup \Sigma$, $d := \dist(\sigma,\Sigma) > 0$, and $P := E_A(\sigma)$, and let $V \in \mathcal{B}(\Hilb)$ be bounded self-adjoint with $P V P = 0$ and $(I - P) V (I - P) = 0$. Then every $\mu \in \sigma(A + V)$ satisfies
+\begin{equation}
+\label{eq:offdiag-loc}
+\dist(\mu, \sigma \cup \Sigma) \le \delta_{\mathrm{off}}(\|V\|) := \frac{\sqrt{d^2 + 4\|V\|^2} - d}{2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that $\mu \in \sigma(A + V)$ satisfies $\Delta := \dist(\mu, \sigma \cup \Sigma) > \delta_{\mathrm{off}}(\|V\|)$, so $\Delta(\Delta + d) > \|V\|^2$. Define the four mutually orthogonal spectral projections of $A$:
+\begin{align*}
+P_+ &:= E_A(\sigma \cap (\mu,\infty)), & P_- &:= E_A(\sigma \cap (-\infty,\mu)), \\
+Q_+ &:= E_A(\Sigma \cap (\mu,\infty)), & Q_- &:= E_A(\Sigma \cap (-\infty,\mu)),
+\end{align*}
+so $P = P_+ + P_-$ and $I - P = Q_+ + Q_-$, and set the self-adjoint unitary sign flip $J := P_+ - P_- + Q_+ - Q_-$. For any $x \in \Dom(A)$, write $x_+ = P_+ x$, $x_- = P_- x$, $y_+ = Q_+ x$, $y_- = Q_- x$. Using $P V P = 0$, $(I-P)V(I-P) = 0$, and $V^* = V$, the cross-terms $\langle x_+, V y_-\rangle - \langle y_-, V x_+\rangle$ and $-\langle x_-, V y_+\rangle + \langle y_+, V x_-\rangle$ are purely imaginary, so
+\[
+\RePart\langle J x, V x\rangle = 2\RePart\langle x_+, V y_+\rangle - 2\RePart\langle x_-, V y_-\rangle.
+\]
+On the other hand, let $\eta := \frac{\Delta(\Delta+d) - \|V\|^2}{2\Delta + d} \in (0, \Delta)$, and set $a_+ := \inf(\sigma \cap (\mu,\infty)) - \mu \ge \Delta$ (when $P_+ \ne 0$) and $b_+ := \inf(\Sigma \cap (\mu,\infty)) - \mu \ge \Delta$ (when $Q_+ \ne 0$). If either $P_+ = 0$ or $Q_+ = 0$, the cross-term $2\RePart\langle x_+, V y_+\rangle$ vanishes and $a_+ \ge \Delta > \eta$ (resp.\ $b_+ \ge \Delta > \eta$) directly yields the lower bound $\eta(\|x_+\|^2 + \|y_+\|^2)$. If both $P_+, Q_+$ are nonzero, then $|a_+ - b_+| \ge d$, so $\min(a_+, b_+) \ge \Delta$, $\max(a_+, b_+) \ge \Delta + d$, and $(a_+ - \eta)(b_+ - \eta) \ge (\Delta - \eta)(\Delta + d - \eta) = \|V\|^2 + \eta^2 > \|V\|^2$, so completing the square yields
+\begin{align*}
+a_+ \|x_+\|^2 + b_+ \|y_+\|^2 + 2\RePart\langle x_+, V y_+\rangle
+&\ge a_+ \|x_+\|^2 + b_+ \|y_+\|^2 - 2\|V\|\|x_+\|\|y_+\| \\
+&\ge \eta\bigl(\|x_+\|^2 + \|y_+\|^2\bigr),
+\end{align*}
+and identically on the negative half-line $(x_-, y_-)$. Summing yields
+\[
+\RePart\langle J x, (A - \mu + V) x\rangle \ge \eta\|x\|^2 \qquad \forall\,x \in \Dom(A),
+\]
+whence $\|(A + V - \mu)x\| \ge \eta\|x\|$ for all $x \in \Dom(A)$ (since $\|Jx\| = \|x\|$). Since $A + V$ is self-adjoint, $\mu \notin \sigma(A + V)$, a contradiction.
+\end{proof}
+
+\begin{lemma}[Spherical and Geodesic Projection Triangle Inequality]
+\label{lem:proj-triangle}
+On any complex Hilbert space $\Hilb$:
+\begin{enumerate}[label=(\roman*)]
+\item For unit vectors $x, y, z \in S(\Hilb)$, the spherical distance $d_S(x,y) := \arccos(\RePart\langle x, y\rangle)$ satisfies the triangle inequality $d_S(x, z) \le d_S(x, y) + d_S(y, z)$.
+\item For any three orthogonal projections $P_0, P_1, P_2 \in \mathcal{B}(\Hilb)$ satisfying $\arcsin\|P_0 - P_1\| + \arcsin\|P_1 - P_2\| \le \frac{\pi}{2}$,
+\begin{equation}
+\label{eq:proj-tri}
+\arcsin\|P_0 - P_2\| \le \arcsin\|P_0 - P_1\| + \arcsin\|P_1 - P_2\|.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(i), set $\alpha = d_S(x,y)$ and $\beta = d_S(y,z)$; if $\alpha + \beta \ge \pi$ the bound is trivial. Otherwise write $x_\perp = x - (\cos\alpha)y$ and $z_\perp = z - (\cos\beta)y$; then $\|x_\perp\| = \sin\alpha$, $\|z_\perp\| = \sin\beta$, and $\RePart\langle x, z\rangle = \cos\alpha\cos\beta + \RePart\langle x_\perp, z_\perp\rangle \ge \cos\alpha\cos\beta - \sin\alpha\sin\beta = \cos(\alpha+\beta)$, giving $d_S(x,z) \le \alpha + \beta$.
+
+For~(ii), set $\theta_1 = \arcsin\|P_0 - P_1\|$ and $\theta_2 = \arcsin\|P_1 - P_2\|$. By Lemma~\ref{lem:proj-algebra}(i) and symmetry under $P_j \mapsto I - P_j$, it suffices to show $\|(I - P_0) v\| \le \sin(\theta_1 + \theta_2)$ for every unit vector $v \in \ran P_2$. If $P_1 v = 0$ then $\|P_1 - P_2\| = 1$, forcing $\theta_2 = \pi/2$, $\theta_1 = 0$, and the bound is trivial. Otherwise set $w_1 := P_1 v / \|P_1 v\| \in S(\Hilb)$; then $\RePart\langle v, w_1\rangle = \|P_1 v\| = \sqrt{1 - \|(I - P_1)v\|^2} \ge \cos\theta_2$, so $d_S(v, w_1) \le \theta_2$. Similarly, if $P_0 w_1 = 0$ then $\theta_1 = \pi/2$ and $\theta_2 = 0$; otherwise $w_0 := P_0 w_1 / \|P_0 w_1\| \in S(\Hilb) \cap \ran P_0$ satisfies $d_S(w_1, w_0) \le \theta_1$. By~(i), $d_S(v, w_0) \le \theta_1 + \theta_2 \le \pi/2$, so $\|P_0 v\| \ge \RePart\langle v, w_0\rangle = \cos d_S(v, w_0) \ge \cos(\theta_1 + \theta_2)$, hence $\|(I - P_0)v\| = \sqrt{1 - \|P_0 v\|^2} \le \sin(\theta_1 + \theta_2)$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:sp02}]
+If $\|V\| < d/2$, Theorem~\ref{thm:sp01} directly gives $\|P - Q\| \le \sin(\frac{\pi}{2}\frac{\|V\|}{d}) < \frac{1}{\sqrt{2}} < 1$ and $\arcsin\|P - Q\| \le \frac{\pi}{2}\frac{\|V\|}{d}$.
+
+Now assume $\frac{d}{2} \le \|V\| < \frac{3 - \sqrt{2}}{2}\,d$, and set $\varepsilon := \frac{3 - \sqrt{2}}{2}\,d - \|V\| > 0$. Take any $r \in (0, d/2)$ satisfying $\|V\| - r < \frac{2 - \sqrt{2}}{2}\,d$ (for instance $r = \frac{d}{2} - \frac{\varepsilon}{k}$ for any $k \ge 2$). Split $V = V_1 + V_2$ with $V_1 := \frac{r}{\|V\|}V$ and $V_2 := (1 - \frac{r}{\|V\|})V$, and set $H_1 := A + V_1$ and $Q_1 := E_{H_1}(\Ocal_{d/2}(\sigma))$.
+\begin{enumerate}[label=\textbf{Step \arabic*.},leftmargin=4.2em]
+\item Since $\|V_1\| = r < d/2$, Theorem~\ref{thm:sp01} applied to $(A, V_1)$ gives
+\[
+\arcsin\|P - Q_1\| \le \frac{\pi}{2}\frac{r}{d} < \frac{\pi}{4}.
+\]
+\item Since $V_1$ is off-diagonal with respect to $P$, Lemma~\ref{lem:offdiag-loc} localizes $\sigma(H_1)$ into two disjoint clusters $\sigma_1 := \sigma(H_1) \cap \Ocal_{d/2}(\sigma)$ and $\Sigma_1 := \sigma(H_1) \setminus \Ocal_{d/2}(\sigma)$ within distance $\delta_r := \frac{\sqrt{d^2 + 4r^2} - d}{2}$ of $\sigma$ and $\Sigma$ respectively. Hence the spectral gap of $H_1$ is at least
+\[
+d_r := d - 2\delta_r = 2d - \sqrt{d^2 + 4r^2} > (2 - \sqrt{2})\,d,
+\]
+and $\delta_r + \frac{d_r}{2} = \frac{d}{2}$. Since $\|V_2\| = \|V\| - r < \frac{2 - \sqrt{2}}{2}\,d < \frac{d_r}{2}$, standard spectral perturbation gives $\sigma(H) \subset \Ocal_{\|V_2\|}(\sigma_1) \cup \Ocal_{\|V_2\|}(\Sigma_1)$ with $\Ocal_{\|V_2\|}(\sigma_1) \subset \Ocal_{d_r/2}(\sigma_1) \subset \Ocal_{\delta_r + d_r/2}(\sigma) = \Ocal_{d/2}(\sigma)$ and $\Ocal_{\|V_2\|}(\Sigma_1) \subset \Ocal_{d/2}(\Sigma)$ disjoint from $\Ocal_{d/2}(\sigma)$; hence $E_{H_1+V_2}(\Ocal_{d_r/2}(\sigma_1)) = E_{A+V}(\Ocal_{d/2}(\sigma)) = Q$, and Theorem~\ref{thm:sp01} applied to $(H_1, V_2)$ with $\sigma_1$ yields
+\[
+\arcsin\|Q_1 - Q\| \le \frac{\pi}{2}\frac{\|V\| - r}{d_r} \le \frac{\pi}{2}\frac{\|V\| - r}{(2 - \sqrt{2})\,d} < \frac{\pi}{4}.
+\]
+\end{enumerate}
+Since $\arcsin\|P - Q_1\| + \arcsin\|Q_1 - Q\| < \frac{\pi}{4} + \frac{\pi}{4} = \frac{\pi}{2}$, Lemma~\ref{lem:proj-triangle}(ii) yields
+\[
+\arcsin\|P - Q\| \le \frac{\pi}{2}\frac{r}{d} + \frac{\pi}{2}\frac{\|V\| - r}{(2 - \sqrt{2})\,d} < \frac{\pi}{2},
+\]
+which immediately proves $\|P - Q\| < 1$. Letting $r \to (d/2)^-$ gives~\eqref{eq:sp02-angle}.
+\end{proof}
+
+% ============================================================================
+\section{Numerical Verification and Finite-Dimensional Sharpness}
+\label{sec:numerics}
+
+To validate all analytic identities, test finite-dimensional sharpness, and perform adversarial stress-testing, we implemented two deterministic Python verification scripts in \texttt{code/}:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+\item \texttt{verify\_theorem1\_mpmath.py} evaluates $\widehat{\chi}_c$, $F_c$, $\nu_c$, $I_k$, $h_y$, and $2\int_0^\infty r_c(t)\,dt$ in 50-digit precision (\texttt{mpmath}, \texttt{mp.dps = 50}) across $c \in \{0.10, 0.25, 0.50, 0.75, 0.90\}$. As shown in Table~\ref{tab:mpmath}, the contour identity~\eqref{eq:nu-contour}, exact cancellation $h_y(0) = \ImPart(F_c(1+iy)J_y(0)) = 0$ (as well as the full complex product identity $|F_c(1+iy)J_y(0) - \frac{\pi}{2}\cos(\frac{\pi c}{2})(1-e^{-\pi y})| \le 5.35 \times 10^{-51}$), moments $I_0(0) = \frac{1}{2}\cos(\frac{\pi c}{2})$ and $I_1(0) = 0$, and the $L^1$ norm identity $2\int_0^\infty r_c(t)\,dt = \sin(\frac{\pi c}{2})$ all match to $10^{-37}$--$10^{-52}$, while a non-circular central-difference check of $F_c'(1) = -\frac{\pi^2}{4}(1 - c^2)$ on the raw trigonometric formula at $\varepsilon = 10^{-16}$ matches to $5.89 \times 10^{-34}$--$1.98 \times 10^{-32}$ (matching the $O(\varepsilon^2)$ truncation order).
+\item \texttt{verify\_sharpness\_and\_bounds.py} constructs $(2N+1)\times(2N+1)$ finite-dimensional Hermitian Toeplitz truncations of $A = i\partial_\theta$ and $V = c\sign(\sin\theta)$ in the Fourier basis $e_n(\theta) = (2\pi)^{-1/2}e^{-in\theta}$ ($|n|\le N$):
+\[
+A_N = \mathrm{diag}(-N,\dots,N), \qquad (V_N)_{m,n} = \langle e_m, V e_n\rangle = \begin{cases} \dfrac{2ic}{\pi(m - n)}, & m - n \text{ odd}, \\[6pt] 0, & m - n \text{ even}, \end{cases}
+\]
+which is strictly off-diagonal with respect to $P_N = E_{A_N}(2\Z \cap [-N,N])$ and satisfies $\|V_N\| \le c$. Table~\ref{tab:toeplitz} and Figure~\ref{fig:bdm-sharpness} confirm numerically observed $O(N^{-1})$ convergence to the exact curves $\sin(\frac{\pi c}{2})$ (Theorems~\ref{thm:bdm} and~\ref{thm:sp01}) and $\sin(\pi c)$ (Theorem~\ref{thm:sin2theta}) across $c \in \{0.20, 0.40, 0.49, 0.70, 0.90\}$. In the first column of Table~\ref{tab:toeplitz}, $E_2$ is restricted to the interior odd eigenvalues of $H_N$ (those nearest to odd integers in $[-N/2, N/2]$) so that $\delta_N = \dist(E_1, E_2) \to 1$ without truncation-edge distortion, whereas $\|P_N - Q_N\|$ and $2\|P_N Q_N (I - P_N)\|$ use the full truncated spectrum.
+\item \emph{Random and adversarial-optimization stress tests.} In \texttt{verify\_sharpness\_and\_bounds.py}, we ran 2,400 randomized complex Hermitian tests across Theorems~\ref{thm:bdm}--\ref{thm:sp01} ($n \in \{2,\dots,12\}$, max observed ratios $0.700, 0.873, 0.750$), 165 additional wide-range tests of Theorem~\ref{thm:bdm} on $\|V\| \in (0.05, 0.98)$ (2,565 general tests total), and 1,250 randomized off-diagonal tests for Corollary~\ref{cor:sp02} across $c \in [0.05, 0.7909]$ (max angle ratio $0.682$, max $\|P - Q\| = 0.670 < 1$). To test near the extremal boundary, we also performed 72 Powell numerical-optimization runs directly maximizing the LHS/RHS ratio over complex Hermitian (general and off-diagonal) perturbations on interlaced spectra ($n \in \{4, 6, 8\}$), attaining peak ratios of $0.9986$ (Theorem~\ref{thm:bdm}), $0.9414$ (Theorem~\ref{thm:sin2theta}), $0.8334$ (Theorem~\ref{thm:sp01}), and $0.7477$ (Corollary~\ref{cor:sp02}, with max $\|P - Q\| = 0.8274 < 1$), with zero violations across all runs. Figure~\ref{fig:sp01-sp02} summarizes the resulting \texttt{SP-01} and \texttt{SP-02} quantitative curves against the historical baselines and finite-dimensional Toeplitz realizations.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{50-digit \texttt{mpmath} verification of Theorem~\ref{thm:nbf}'s dual kernel across $c \in [0.10, 0.90]$ (from \texttt{code/results\_theorem1.json}; full complex product residuals $|F_c(1+iy)J_y(0) - \frac{\pi}{2}\cos(\frac{\pi c}{2})(1-e^{-\pi y})|$ are $6.69\times 10^{-52}$--$5.35\times 10^{-51}$).}
+\label{tab:mpmath}
+\vspace{4pt}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$c$ & $\sin(\frac{\pi c}{2})$ & $|2\int_0^\infty r_c - \sin(\frac{\pi c}{2})|$ & $\max |h_y(0)|$ & $\max |\text{contour err}|$ & $|I_1(0)|$ \\
+\midrule
+0.10 & 0.156434465040 & $1.08 \times 10^{-37}$ & $2.04 \times 10^{-51}$ & $5.57 \times 10^{-37}$ & $4.00 \times 10^{-48}$ \\
+0.25 & 0.382683432365 & $2.44 \times 10^{-37}$ & $1.18 \times 10^{-51}$ & $5.15 \times 10^{-37}$ & $3.65 \times 10^{-48}$ \\
+0.50 & 0.707106781187 & $3.24 \times 10^{-37}$ & $9.69 \times 10^{-52}$ & $3.74 \times 10^{-37}$ & $2.53 \times 10^{-48}$ \\
+0.75 & 0.923879532511 & $2.01 \times 10^{-37}$ & $8.13 \times 10^{-52}$ & $1.80 \times 10^{-37}$ & $1.13 \times 10^{-48}$ \\
+0.90 & 0.987688340595 & $7.62 \times 10^{-38}$ & $4.19 \times 10^{-52}$ & $6.45 \times 10^{-38}$ & $3.82 \times 10^{-49}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Finite-dimensional $(2N+1)\times(2N+1)$ Hermitian Toeplitz sharpness convergence for Theorems~\ref{thm:bdm},~\ref{thm:sin2theta}, and~\ref{thm:sp01} at $N = 250$ ($\dim = 501$; from \texttt{code/results\_sharpness.json}). Column~2 uses interior odd eigenvalues ($|\operatorname{round}(\lambda)| \le N/2$) so $\delta \to 1$; columns~4 and~6 use the full spectrum.}
+\label{tab:toeplitz}
+\vspace{4pt}
+\small
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$c$ & $\|E_A E_H\|$ & $\sin(\frac{\pi c}{2})$ & $\|P_N - Q_N\|$ & $\sin(\frac{\pi c}{2})$ & $2\|P_N Q_N(I-P_N)\|$ & $\sin(\pi c)$ \\
+\midrule
+0.20 & 0.30728 & 0.30902 & 0.30814 & 0.30902 & 0.58629 & 0.58779 \\
+0.40 & 0.58482 & 0.58779 & 0.58629 & 0.58779 & 0.94991 & 0.95106 \\
+0.49 & 0.69269 & 0.69591 & 0.69428 & 0.69591 & 0.99935 & 0.99951 \\
+0.70 & 0.88806 & 0.89101 & --- & --- & --- & --- \\
+0.90 & 0.98633 & 0.98769 & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_bdm_sharpness.pdf}
+\caption{(a)~Comparison of Theorem~\ref{thm:bdm}'s sharp bound $\sin(\frac{\pi}{2}\frac{\|V\|}{\delta})$ against the classical linear Bhatia--Davis--McIntosh bound $\frac{\pi}{2}\frac{\|V\|}{\delta}$ and finite-dimensional Toeplitz truncations ($N = 15, 250$). (b)~Log--log convergence of the sharpness gap $\sin(\frac{\pi c}{2}) - \|E_{A_N}E_{H_N}\|$ across $N \in \{15, 40, 100, 250\}$ ($n = 2N+1 \in \{31, 81, 201, 501\}$), consistent with an $O(N^{-1})$ rate (empirical log--log slopes $-0.95$ to $-1.11$).}
+\label{fig:bdm-sharpness}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_sp01_sp02_bounds.pdf}
+\caption{(a)~Generic subspace perturbation (\texttt{SP-01}): Theorem~\ref{thm:sp01}'s exact sharp bound $\|P-Q\| \le \sin(\frac{\pi}{2}\frac{\|V\|}{d}) < \frac{1}{\sqrt{2}}$ on $[0, 1/2)$ compared against KMM (2003), Makarov--Seelmann (2015), Seelmann's (2018) threshold $0.45484$, the non-interlacing Davis--Kahan curve, and finite-dimensional Toeplitz realizations ($N = 250$). (b)~Off-diagonal perturbation (\texttt{SP-02}): Corollary~\ref{cor:sp02}'s explicit two-regime geodesic angle bound~\eqref{eq:sp02-angle} up to $\frac{3-\sqrt{2}}{2} \approx 0.79289$, compared against the continuous off-diagonal BDM chaining baseline $\frac{2}{\pi}\Theta \le \int_0^{\|V\|/d} \frac{ds}{2 - \sqrt{1+4s^2}}$ (which uses the instantaneous gap of Lemma~\ref{lem:offdiag-loc} and reaches $1$ at $c \approx 0.6760$), Seelmann's (2016) $0.69407$, and the full off-diagonal threshold $\frac{\sqrt{3}}{2} \approx 0.86603$~\cite{Davis2026,Esa2026SP02}.}
+\label{fig:sp01-sp02}
+\end{figure}
+
+% ============================================================================
+\section{Machine-Checked Formalization in Lean~4}
+\label{sec:lean}
+
+The analytic engine and the finite-dimensional operator perturbation theorems in this paper have been formally verified in Lean~4 (\texttt{leanprover/lean4:v4.37.1}) against \texttt{Mathlib4}, organized into seven modular files under \texttt{lean/NonlinearBohrFavard/} with zero \texttt{sorry} placeholders and zero custom axioms. To be completely explicit about formalization scope:
+\begin{itemize}[leftmargin=1.8em]
+\item \textbf{Full generality in Lean~4:} Lemmas~\ref{lem:zerofree}--\ref{lem:positivity} (including strict positivity $I_k(u) > 0$ on $(0,\pi)$), Theorem~\ref{thm:nbf} both in its kernel-orthogonality form and directly under distributional high-pass Fourier support and the arcsine Lipschitz condition (including the arcsine speed equivalence and Remark~\ref{rem:highpass}), its complete function-level sharpness certificate including distributional Fourier support of $\phi_c^\star$, exponential orthogonality for $|\omega| \ge 1$, Lemma~\ref{lem:proj-algebra}(i) and the algebraic identity $XX^* = T - T^2$ of Lemma~\ref{lem:proj-algebra}(ii), and Lemma~\ref{lem:proj-triangle} (for arbitrary, possibly infinite-dimensional complex Hilbert spaces; exact declaration names are listed in Table~\ref{tab:lean}).
+\item \textbf{Finite-dimensional generality in Lean~4:} the upper bounds of Theorems~\ref{thm:bdm},~\ref{thm:sin2theta}, and~\ref{thm:sp01} (using the norm and spectral consequences of Lemma~\ref{lem:proj-algebra}(ii) inside \texttt{sharp\_sp01\_resolution}), together with Lemma~\ref{lem:offdiag-loc} and Corollary~\ref{cor:sp02}, are formalized for arbitrary self-adjoint operators on any finite-dimensional complex Hilbert space via \texttt{Mathlib}'s spectral theorem \texttt{LinearMap.IsSymmetric.eigenvectorBasis}.
+\item \textbf{Proved in the manuscript only (not in Lean):} the unbounded/infinite-dimensional operator extensions (Lemmas~\ref{lem:stone-smooth} and~\ref{lem:spec-orth}) and operator sharpness via $A = i\partial_\theta$ (Proposition~\ref{prop:sharpness}, on which the sharpness of Theorems~\ref{thm:bdm}--\ref{thm:sp01} and the optimality of $\psi$ rely).
+\end{itemize}
+
+Table~\ref{tab:lean} records the exact correspondence between manuscript results and verified Lean~4 declarations. Running \texttt{lake env lean CheckAxioms.lean} confirms that all 27 audited declarations depend exclusively on Lean's three standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Correspondence between manuscript theorems and Lean~4 verified declarations in \texttt{lean/NonlinearBohrFavard/}. All proofs contain zero \texttt{sorry} and pass the \texttt{\#print axioms} audit.}
+\label{tab:lean}
+\vspace{4pt}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{6.0cm}@{}}
+\toprule
+Manuscript Result & Lean 4 Module & Verified Declaration(s) \\
+\midrule
+Lemma~\ref{lem:zerofree} & \texttt{ZeroFree.lean} & \texttt{chiHat\_ne\_zero\_half\_strip}, \texttt{neg\_im\_F\_one\_add\_I\_mul\_pos} \\
+Lemma~\ref{lem:positivity} ($h_y > 0$) & \texttt{KernelPositivity.lean} & \texttt{h\_y\_zero}, \texttt{h\_y\_pos} \\
+Lemmas~\ref{lem:contour}--\ref{lem:positivity} ($I_k > 0$) & \texttt{ContourKernel.lean} & \texttt{nu\_eq\_contour}, \texttt{integrable\_nu}, \texttt{I\_k\_zero}, \texttt{I\_k\_pos}, \texttt{I\_k\_nonneg} \\
+Thm.~\ref{thm:nbf} \& Sharpness & \texttt{Theorem1.lean} & \texttt{nonlinear\_bohr\_favard\_zero}, \texttt{nonlinear\_bohr\_favard}, \texttt{nonlinear\_bohr\_favard\_sharp} \\
+Thm.~\ref{thm:nbf} (Fourier) \& Rem.~\ref{rem:highpass} & \texttt{FourierEquivalence.lean} & \texttt{spherical\_speed\_iff\_\allowbreak arcsin\_lipschitz}, \texttt{integral\_nu\_shift\_eq\_zero\_\allowbreak of\_fourier\_support}, \texttt{nonlinear\_bohr\_favard\_fourier}, \texttt{phiStar\_fourier\_support} \\
+Lem.~\ref{lem:proj-algebra}(i) \& alg., Lem.~\ref{lem:proj-triangle} & \texttt{SphericalGeometry.lean} & \texttt{dS\_triangle}, \texttt{norm\_sub\_proj\_eq\_max}, \texttt{sin\_two\_theta\_algebra}, \texttt{proj\_angle\_triangle} \\
+High-pass orthogonality & \texttt{SubspacePerturbation.lean} & \texttt{integral\_nu\_mul\_cos\_eq\_zero}, \texttt{integral\_nu\_mul\_cexp\_re\_eq\_zero} \\
+Theorem~\ref{thm:bdm} (upper bound) & \texttt{SubspacePerturbation.lean} & \texttt{sharp\_nonlinear\_bdm} \\
+Theorem~\ref{thm:sin2theta} (upper bound) & \texttt{SubspacePerturbation.lean} & \texttt{sharp\_nonlinear\_sin2theta} \\
+Theorem~\ref{thm:sp01} (upper bound) & \texttt{SubspacePerturbation.lean} & \texttt{sharp\_sp01\_resolution} \\
+Lemma~\ref{lem:offdiag-loc} \& Cor.~\ref{cor:sp02} & \texttt{SubspacePerturbation.lean} & \texttt{off\_diagonal\_spectral\_localization}, \texttt{off\_diagonal\_threshold} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Concluding Remarks and Open Directions}
+\label{sec:discussion}
+
+We have shown that replacing the linear Bohr--Favard inequality with its exact spherical counterpart (Theorem~\ref{thm:nbf}) establishes globally sharp nonlinear $\sin\Theta$ and generic $\sin 2\Theta$ theorems (Theorems~\ref{thm:bdm}--\ref{thm:sin2theta}), determines the exact optimal rotation bound $\psi(c) = \sin(\frac{\pi c}{2}) < \frac{1}{\sqrt{2}}$ on $[0, 1/2)$ for \texttt{SP-01} (Theorem~\ref{thm:sp01}, resolving Open Question~1 of~\cite{Esa2026SP01}), and yields an explicit two-regime off-diagonal geodesic angle bound up to $\frac{3-\sqrt{2}}{2}\,d \approx 0.79289\,d$ (Corollary~\ref{cor:sp02}).
+
+Three natural open directions remain:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+\item \textbf{Exact pointwise rotation curve for off-diagonal perturbations (\texttt{SP-02}).} While Davis~\cite{Davis2026} and Esa~\cite{Esa2026SP02} have recently posted explicit non-sharp bounds covering the full off-diagonal range $\|V\| < \frac{\sqrt{3}}{2}\,d$ (including Esa's uniform constant bound $\theta = \sqrt{1 - \gamma^2} < 1$), determining the \emph{exact} sharp function $\psi_{\mathrm{off}}(c) = \sup\{\|P - Q\| : \text{off-diagonal } \|V\| = c\,d\}$ on $[0, \frac{\sqrt{3}}{2})$ remains open. Notice that our sharp example $A = i\partial_\theta$, $V = c\sign(\sin\theta)$ is itself off-diagonal and achieves $\|P - Q\| = \sin(\frac{\pi c}{2})$ across $[0, \frac{\sqrt{3}}{2})$ (attaining equality on $[0, 1/2)$ by Theorem~\ref{thm:sp01}), whereas Corollary~\ref{cor:sp02} does not exploit off-diagonal structure inside the harmonic-analysis step itself (only in the intermediate spectral gap). Incorporating quadratic spectral repulsion directly into the unitary reflection flow is a promising route to determining $\psi_{\mathrm{off}}(c)$ up to $\frac{\sqrt{3}}{2}$.
+\item \textbf{Unitarily invariant norms and Schatten classes.} While Theorem~\ref{thm:nbf} is inherently an $L^\infty$ (operator norm) extremal inequality, it would be interesting to determine whether an $L^p$ spherical Bohr--Favard inequality yields sharp nonlinear Schatten-norm $\sin\Theta$ bounds beyond the linear regime of~\cite{BhatiaDavisMcIntosh1983,BaranovMotovilov2026}.
+\item \textbf{Normal and unitary operators.} Extending the spherical Bohr--Favard framework to two-dimensional Fourier supports (normal operators) or discrete-time unitary perturbations on the unit circle is an attractive open direction.
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

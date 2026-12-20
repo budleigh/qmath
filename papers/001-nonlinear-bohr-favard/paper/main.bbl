@@ -1,0 +1,163 @@
+\begin{thebibliography}{10}
+
+\bibitem{AkhiezerKrein1937}
+N.~I. Akhiezer and M.~G. Krein.
+\newblock On the best approximation of periodic functions.
+\newblock {\em Dokl. Akad. Nauk SSSR}, 15:107--112, 1937.
+
+\bibitem{AlbeverioMotovilov2012}
+Sergio Albeverio and Alexander~K. Motovilov.
+\newblock The a priori {$\tan\Theta$} theorem for spectral subspaces.
+\newblock {\em Integral Equations and Operator Theory}, 73(3):413--430, 2012.
+\newblock arXiv:1012.1569.
+
+\bibitem{AlbeverioMotovilov2013}
+Sergio Albeverio and Alexander~K. Motovilov.
+\newblock Sharpening the norm bound in the subspace perturbation theory.
+\newblock {\em Complex Analysis and Operator Theory}, 7(4):1389--1416, 2013.
+
+\bibitem{BaranovMotovilov2026}
+Artur~V. Baranov and Alexander~K. Motovilov.
+\newblock The a priori {$\tan\Theta$} theorem and other estimates in the
+  subspace perturbation theory.
+\newblock arXiv:2612.03563, 2026.
+
+\bibitem{BhatiaDavisKoosis1989}
+Rajendra Bhatia, Chandler Davis, and Paul Koosis.
+\newblock An extremal problem in {Fourier} analysis with applications to
+  operator theory.
+\newblock {\em Journal of Functional Analysis}, 82(1):138--150, 1989.
+
+\bibitem{BhatiaDavisMcIntosh1983}
+Rajendra Bhatia, Chandler Davis, and Alan McIntosh.
+\newblock Perturbation of spectral subspaces and solution of linear operator
+  equations.
+\newblock {\em Linear Algebra and its Applications}, 52--53:45--67, 1983.
+
+\bibitem{Bohr1935}
+Harald Bohr.
+\newblock Un th{\'e}or{\`e}me g{\'e}n{\'e}ral sur l'int{\'e}gration d'un
+  polyn{\^o}me trigonom{\'e}trique.
+\newblock {\em Comptes Rendus Hebdomadaires des S{\'e}ances de l'Acad{\'e}mie
+  des Sciences}, 200:1276--1277, 1935.
+
+\bibitem{DavisKahan1970}
+Chandler Davis and W.~M. Kahan.
+\newblock The rotation of eigenvectors by a perturbation. {III}.
+\newblock {\em SIAM Journal on Numerical Analysis}, 7(1):1--46, 1970.
+
+\bibitem{Davis2026}
+Cinna Davis.
+\newblock Resolution of the {Kostrykin--Makarov--Motovilov} subspace
+  perturbation conjectures.
+\newblock \url{https://github.com/1337isnot1337/solved-conjectures}, 2026.
+\newblock Public proof snapshot posted 12 December 2026.
+
+\bibitem{Esa2026SP01}
+Ezzeri Esa.
+\newblock The half-gap theorem for spectral subspaces.
+\newblock
+  \url{https://github.com/ajt60gaibb/OpenProblemsInNLA/tree/main/references/esa-sp01-2026-12-15},
+  2026.
+\newblock Lean-verified preprint posted 15 December 2026 (no external human
+  peer review).
+
+\bibitem{Esa2026SP02}
+Ezzeri Esa.
+\newblock A uniform angle bound at the off-diagonal perturbation threshold.
+\newblock
+  \url{https://github.com/ajt60gaibb/OpenProblemsInNLA/tree/main/references/esa-sp02-2026-12-15},
+  2026.
+\newblock Lean-verified preprint posted 15 December 2026 (no external human
+  peer review).
+
+\bibitem{Favard1937}
+Jean Favard.
+\newblock Sur les meilleurs proc{\'e}d{\'e}s d'approximation de certaines
+  classes de fonctions par des polyn{\^o}mes trigonom{\'e}triques.
+\newblock {\em Bulletin des Sciences Math{\'e}matiques}, 61:209--224, 243--256,
+  1937.
+
+\bibitem{Hormander1954}
+Lars H{\"o}rmander.
+\newblock A new proof and a generalization of an inequality of {Bohr}.
+\newblock {\em Mathematica Scandinavica}, 2:33--45, 1954.
+
+\bibitem{KostrykinMakarovMotovilov2003}
+Vadim Kostrykin, Konstantin~A. Makarov, and Alexander~K. Motovilov.
+\newblock Existence and uniqueness of solutions to the operator {Riccati}
+  equation. {A} geometric approach.
+\newblock In {\em Advances in Differential Equations and Mathematical Physics},
+  volume 327 of {\em Contemporary Mathematics}, pages 181--198. American
+  Mathematical Society, Providence, RI, 2003.
+
+\bibitem{KostrykinMakarovMotovilov2003PAMS}
+Vadim Kostrykin, Konstantin~A. Makarov, and Alexander~K. Motovilov.
+\newblock On a subspace perturbation problem.
+\newblock {\em Proceedings of the American Mathematical Society},
+  131(11):3469--3476, 2003.
+
+\bibitem{KostrykinMakarovMotovilov2007}
+Vadim Kostrykin, Konstantin~A. Makarov, and Alexander~K. Motovilov.
+\newblock Perturbation of spectra and spectral subspaces.
+\newblock {\em Transactions of the American Mathematical Society},
+  359(1):77--89, 2007.
+
+\bibitem{MakarovSeelmann2010}
+Konstantin~A. Makarov and Albrecht Seelmann.
+\newblock Metric properties of the set of orthogonal projections and their
+  applications to operator perturbation theory.
+\newblock arXiv:1007.1575, 2010.
+
+\bibitem{MakarovSeelmann2015}
+Konstantin~A. Makarov and Albrecht Seelmann.
+\newblock The length metric on the set of orthogonal projections and new
+  estimates in the subspace perturbation problem.
+\newblock {\em Journal f{\"u}r die reine und angewandte Mathematik}, 708:1--15,
+  2015.
+
+\bibitem{McEachin1992}
+R.~McEachin.
+\newblock A sharp estimate in an operator inequality.
+\newblock {\em Proceedings of the American Mathematical Society},
+  115(1):161--165, 1992.
+
+\bibitem{McEachin1993}
+R.~McEachin.
+\newblock Closing the gap in a subspace perturbation bound.
+\newblock {\em Linear Algebra and its Applications}, 180:7--15, 1993.
+
+\bibitem{MotovilovSelin2006}
+Alexander~K. Motovilov and Alexei~V. Selin.
+\newblock Some sharp norm estimates in the subspace perturbation problem.
+\newblock {\em Integral Equations and Operator Theory}, 56(4):511--542, 2006.
+
+\bibitem{Seelmann2014}
+Albrecht Seelmann.
+\newblock Notes on the {$\sin 2\Theta$} theorem.
+\newblock {\em Integral Equations and Operator Theory}, 79(4):579--597, 2014.
+
+\bibitem{Seelmann2016}
+Albrecht Seelmann.
+\newblock Notes on the subspace perturbation problem for off-diagonal
+  perturbations.
+\newblock {\em Proceedings of the American Mathematical Society},
+  144(9):3825--3832, 2016.
+
+\bibitem{Seelmann2018}
+Albrecht Seelmann.
+\newblock On an estimate in the subspace perturbation problem.
+\newblock {\em Journal d'Analyse Math{\'e}matique}, 135(1):313--343, 2018.
+
+\bibitem{SzNagy1953}
+B{\'e}la Sz.-Nagy.
+\newblock {\"U}ber die {Ungleichung} von {H.} {Bohr}.
+\newblock {\em Mathematische Nachrichten}, 9:255--259, 1953.
+
+\bibitem{OpenProblemsNLA}
+Alex Townsend et~al.
+\newblock Open problems in numerical linear algebra ({OpenProblemsInNLA}).
+\newblock \url{https://github.com/ajt60gaibb/OpenProblemsInNLA}, 2025--2026.
+\newblock Problems SP-01 and SP-02.
+
+\end{thebibliography}

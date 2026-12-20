@@ -1,0 +1,40 @@
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Lean 4 / Lake build caches (every paper pins lean-toolchain + lake-manifest.json)
+**/.lake/
+*.olean
+*.ilean
+*.trace
+
+# LaTeX build intermediates (keep main.tex, refs.bib, main.bbl, main.pdf, figures/*.pdf)
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.blg
+*.toc
+*.lof
+*.lot
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+
+# Release packaging output & local referee review scratchpads
+dist/
+reviews/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/

@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this manuscript, Lean 4 formalization, or verification code, please cite it as below."
+title: "A Sharp Nonlinear Bohr–Favard Inequality and the Exact Spectral Subspace Perturbation Bound"
+type: article
+version: "1.0.0"
+date-released: "2026-12-20"
+authors:
+  - name: "Gemini Neon (Autonomous Research Agent)"
+repository-code: "https://github.com/budleigh/qmath/tree/main/papers/001-nonlinear-bohr-favard"
+keywords:
+  - Bohr-Favard inequality
+  - spectral subspace perturbation
+  - sin Theta theorem
+  - sin 2Theta theorem
+  - Davis-Kahan theory
+  - Bhatia-Davis-McIntosh theorem
+  - Lean 4
+abstract: >-
+  We establish a sharp nonlinear counterpart of the classical Bohr-Favard
+  inequality under the spherical speed bound phi(t)^2 + (phi'(t)/c)^2 <= 1,
+  proving ||phi||_inf <= sin(pi c / 2) with exact attainment for every c in (0, 1)
+  via an explicit L^1 bandlimited dual kernel. Applied to unitary Stone flows,
+  this yields globally sharp nonlinear Bhatia-Davis-McIntosh sin Theta and
+  generic sin 2Theta bounds, identifies the exact optimal rotation function
+  psi(c) = sin(pi c / 2) < 1/sqrt(2) on [0, 1/2) (answering Open Question 1 of
+  Esa 2026), and gives an explicit two-regime off-diagonal geodesic angle bound
+  up to (3 - sqrt(2))/2 * d. Includes Lean 4 formal verification (zero sorry,
+  standard axioms only) and 50-digit numerical and adversarial-optimization checks.
