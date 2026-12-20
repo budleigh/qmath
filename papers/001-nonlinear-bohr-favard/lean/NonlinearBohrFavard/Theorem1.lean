@@ -1,6 +1,10 @@
-import NonlinearBohrFavard.ContourKernel
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+module
+
+public import NonlinearBohrFavard.ContourKernel
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+
+@[expose] public section
 
 /-!
 # Theorem 1: The Sharp Nonlinear (Arcsine) Bohr–Favard Inequality

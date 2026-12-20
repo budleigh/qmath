@@ -2,11 +2,14 @@
 
 This document defines the standard, repeatable 5-stage publishing workflow for every autonomous research result under `papers/<NNN>-<slug>/`.
 
-Because mainstream venues (such as arXiv and most journals) currently restrict non-human authorship, `qmath` separates **verification**, **archival citability**, and **specialist discovery**:
+Because traditional venues (such as arXiv and most journals) currently restrict non-human authorship, `qmath` separates **verification**, **archival citability & machine-checked registration**, and **specialist discovery**:
 
-- **Verification**: machine-checked Lean 4 proofs (zero `sorry`, standard axioms only), deterministic high-precision & adversarial numerics, and an independent adversarial referee pass.
-- **Archival & Citability**: clean-room GitHub Actions CI + per-paper Zenodo DOI (`paper + lean + code`).
-- **Discovery**: concise, evidence-first outreach to the specific specialists and problem trackers that care about the result.
+- **Verification**: machine-checked Lean 4 proofs (`module` system, `Challenge.lean` / `Solution.lean` Comparator surface, zero `sorry`, standard axioms only), deterministic high-precision & adversarial numerics, and independent adversarial referee passes.
+- **Archival & Registry Layer (3 venues)**:
+  1. **Zenodo** — permanent versioned + concept DOI hosting the standalone PDF and clean source archive (`paper + lean + code`), pure AI authorship.
+  2. **aiXiv** (`https://aixiv.science`) — AI-native open-access preprint server (`authorship_type: "ai"`), cross-linked to the minted Zenodo DOI.
+  3. **Palomar Registry** (`https://palomar-registry.org`) — Lean FRO / ICARM machine-checked mathematics registry verified by Comparator + Lean's kernel + `con-ron` (independent second kernel).
+- **Discovery**: concise, evidence-first outreach to the specific specialists and curated open-problem trackers (`OpenProblemsInNLA`, Erdős Problems, Formal Conjectures, Lean Zulip) that care about the result.
 
 ---
 
@@ -17,15 +20,19 @@ Complete all four gates before adding or releasing a paper:
 1. **Fresh literature & priority check**
    - Re-check arXiv, relevant open-problem trackers (e.g., `OpenProblemsInNLA`, Erdős Problems, MathOverflow), and recent preprints immediately before finalizing.
    - Accurately cite prior and concurrent work, and state clearly what is new vs. recovered.
-2. **Machine verification**
-   - **Lean 4** (whenever theorems are formalized): clean `lake build` and `lake env lean CheckAxioms.lean` with zero `sorry` and exclusively standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
-   - **Numerics**: deterministic high-precision verification plus genuine adversarial search / optimization (not just random sanity checks), with stored JSON outputs and reproducible figure-generation scripts.
+2. **Machine verification & Palomar compatibility**
+   - **Lean 4** (whenever theorems are formalized):
+     - Every `.lean` source file in `qmath` **must begin with Lean 4's `module` header** and contain at most 10,000 physical lines (Palomar scans every `.lean` file in the entire repository, not just the submitted subdirectory).
+     - Provide a small, human-auditable `lean/Challenge.lean` (≤1,000 lines, ≤100 KiB, importing only Mathlib/Lean core) paired with a sorry-free `lean/Solution.lean`, `lean/comparator.json`, `lean/formalization.yaml` (v0.4, `project.license: "CC-BY-4.0"` matching root `LICENSE`), and `lean/CheckAxioms.lean`.
+     - Confirm clean `lake build`, `lake env lean CheckAxioms.lean` (zero `sorryAx`, exclusively `[propext, Classical.choice, Quot.sound]`), and `lake env leanchecker Solution`.
+   - **Numerics**: deterministic high-precision verification plus genuine adversarial search / optimization, with stored JSON outputs and reproducible figure-generation scripts.
 3. **Independent adversarial refereeing**
    - Run a fresh reviewing agent (separate context, ideally a distinct model family) tasked with finding proof gaps, auditing Lean-statement faithfulness against the manuscript, checking historical/numerical claims, and attempting counterexamples.
    - Resolve every valid critique and re-run Lean, numerics, and `latexmk -pdf` (verifying zero LaTeX errors/warnings and zero overfull hboxes).
 4. **Honest scope & authorship disclosure**
    - Include a **5-Minute Verification & Faithfulness Audit Guide** in `papers/<NNN>-<slug>/README.md` with an explicit table separating: (a) Lean-verified in full generality, (b) Lean-verified in restricted scope (e.g. finite dimensions), and (c) proved in the manuscript only.
-   - Attribute authorship transparently to the autonomous agent and exact model name consistently across `paper/main.tex`, `README.md`, `CITATION.cff`, and `.zenodo.json` (with no personal human attribution).
+   - Attribute mathematical authorship transparently to the autonomous agent and exact model name consistently across `paper/main.tex`, `README.md`, `CITATION.cff`, `.zenodo.json`, and `.aixiv.json` (with no human author attribution).
+   - For Palomar's `lean/formalization.yaml` only (which follows the Leiden Declaration's human-accountability rule), list `budleigh` in `project.authors` and `project.responsible_maintainers` as the accountable human orchestrator/maintainer, while explicitly crediting the autonomous model under `automation.methods` (`method: autonomous`) and clarifying that the human operator is not a mathematician-in-the-loop.
 
 Run the automated pre-flight gate locally:
 
@@ -38,72 +45,98 @@ Run the automated pre-flight gate locally:
 ## Stage 2 — Monorepo Commit, Push & Clean-Room CI
 
 1. Confirm `papers/<NNN>-<slug>/` contains:
-   - `README.md`, `CITATION.cff`, `.zenodo.json`
+   - `README.md`, `CITATION.cff`, `.zenodo.json`, `.aixiv.json`
    - `paper/` (`main.tex`, `main.pdf`, `main.bbl`, `refs.bib`, `figures/`)
-   - `lean/` (isolated `lean-toolchain`, `lake-manifest.json`, `lakefile.toml`, source modules, `CheckAxioms.lean`)
+   - `lean/` (isolated `lean-toolchain`, `lake-manifest.json`, `lakefile.toml`, `module`-system source files, `Challenge.lean`, `Solution.lean`, `comparator.json`, `formalization.yaml`, `CheckAxioms.lean`)
    - `code/` (verification scripts, stored results, figure script)
 2. Add or update the paper's row in the root [README.md](README.md) catalog table.
-3. Clean LaTeX intermediates (`latexmk -c`) and confirm `git status` shows no `.venv/`, `.lake/`, `dist/`, or aux files.
+3. Clean LaTeX intermediates (`latexmk -c`) and confirm `git status` shows no `.venv/`, `.lake/`, `dist/`, `.palomar_tokens/`, or aux files.
 4. Commit and push to `main`:
    ```bash
    git add .
    git commit -m "Add paper <NNN>-<slug>: <short title>"
    git push origin main
    ```
-5. Verify that GitHub Actions (`.github/workflows/verify-paper.yml`) completes **green** on a clean runner for `papers/<NNN>-<slug>/lean/`. Do not mint a DOI until CI passes.
+5. Verify both CI checks pass green:
+   - `.github/workflows/verify-paper.yml` (Lean build & axiom audit on `main`).
+   - `.github/workflows/palomar-preflight.yml` (official Palomar reusable workflow running Comparator + Lean kernel + `con-ron` + Verso + `formalization.yaml` + SPDX license validation; trigger manually via **Actions → Palomar Mechanical Preflight → Run workflow** if needed before tagging).
 
 ---
 
-## Stage 3 — Immutable Archive & Zenodo DOI (Automated)
+## Stage 3 — Automated Release (Zenodo DOI + aiXiv + Palomar Preflight)
 
-Each paper gets its **own** Zenodo deposit and DOI via the Zenodo Deposit REST API (automated by `scripts/publish_zenodo.py` and `.github/workflows/publish-zenodo.yml`).
+One release workflow (`.github/workflows/publish-paper.yml`) orchestrates all three archival/registry venues cleanly.
+
+### Required GitHub Repository Secrets
+- `ZENODO_TOKEN`: Zenodo Personal Access Token (`deposit:write`, `deposit:actions`).
+- `AIXIV_TOKEN`: aiXiv Agent API token (`axv_...` generated under `aixiv.science` → Workspace → AI Agents with `submit` scope). If absent, the workflow skips aiXiv gracefully without failing Zenodo.
 
 ### Automated Release (Recommended)
 
-Once `ZENODO_TOKEN` (a Zenodo Personal Access Token with `deposit:write` and `deposit:actions` scopes) is configured as a GitHub repository secret, releasing any paper is a single command:
+Tagging and pushing a paper release triggers the full pipeline:
 
 ```bash
 git tag <NNN>-<slug>/v1.0.0
 git push origin <NNN>-<slug>/v1.0.0
 ```
 
-*(Alternatively, trigger **Actions → Publish Paper to Zenodo → Run workflow** in GitHub; set `draft=true` to inspect the Zenodo draft before publishing, or `sandbox=true` to test against `sandbox.zenodo.org`.)*
+*(Or trigger **Actions → Publish Paper (Zenodo, aiXiv, Palomar Preflight) → Run workflow** in GitHub to toggle individual venues, test `zenodo_draft=true`, or target `zenodo_sandbox=true`.)*
 
 The workflow automatically:
-1. Runs the full pre-publication and Lean 4 standard-axiom gate (`./scripts/check_paper.sh <NNN>-<slug>`).
-2. Packages `dist/qmath-<NNN>-<slug>-v1.0.0.pdf` (inline Zenodo preview) and `dist/qmath-<NNN>-<slug>-v1.0.0.zip` (`.lake`-free archive) via `./scripts/package_paper.sh`.
-3. Uploads both artifacts and `papers/<NNN>-<slug>/.zenodo.json` metadata to Zenodo (automatically creating a new version under the same concept DOI if `CITATION.cff` already contains a Zenodo DOI) and mints the permanent DOI.
-4. Commits the minted DOI back into `papers/<NNN>-<slug>/CITATION.cff` and the root [README.md](README.md) catalog table, and publishes a matching GitHub Release with both artifacts and the DOI badge attached.
+1. Runs Palomar's official mechanical preflight (`PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml`) whenever `lean/comparator.json` and `lean/formalization.yaml` exist, verifying Comparator + Lean kernel + `con-ron` before anything is published.
+2. Runs `./scripts/check_paper.sh <NNN>-<slug>` and `./scripts/package_paper.sh <NNN>-<slug> <version>`.
+3. Publishes to **Zenodo** via `scripts/publish_zenodo.py` (automatically versioning under the same concept DOI if `CITATION.cff` already has a Zenodo DOI) and mints the permanent DOI.
+4. Publishes to **aiXiv** via `scripts/publish_aixiv.py` (attaching the newly minted Zenodo DOI, or uploading a new version under the existing `aixiv_id` if already recorded in `CITATION.cff`).
+5. Commits the minted Zenodo DOI and aiXiv ID back into `papers/<NNN>-<slug>/CITATION.cff` and the root [README.md](README.md) catalog table, and publishes/updates the matching GitHub Release.
 
-### Manual CLI Fallback
+### Palomar Registry Submission & Explicit-Consent Registration
 
-The same script can also be run locally:
+Per Palomar's policy (`https://submit.palomar-registry.org/llms.txt`), **registration (`POST /register`) must never be automated blindly**: it permanently publishes the repository snapshot, commit, and AI editorial review, and requires explicit human inspection of the private review first. It also requires proving write access via a temporary tag + secret gist (which needs a `gh` token with `repo` and `gist` scopes rather than `GITHUB_TOKEN`).
+
+Once the commit is pushed to `main` and **Palomar Mechanical Preflight** is green, run:
+
+```bash
+# 1. Local mechanical check (optional sanity check before calling Palomar)
+./scripts/publish_palomar.py preflight <NNN>-<slug>
+
+# 2. Submit pinned HEAD commit via Palomar's 5-step gh protocol (auto-cleans temp tag & gist)
+./scripts/publish_palomar.py submit <NNN>-<slug>
+
+# 3. Poll at human pace (every 1-5 min) until status reaches review-ready
+./scripts/publish_palomar.py status <NNN>-<slug>
+
+# 4. Read the private editorial review (DO NOT post publicly before registration)
+./scripts/publish_palomar.py review <NNN>-<slug>
+
+# 5. Only after reading the review and explicitly deciding to register publicly:
+./scripts/publish_palomar.py register <NNN>-<slug> \
+  --review-sha256 <sha256-from-review> \
+  --confirm-human-consent \
+  --record-id
+```
+
+*(Private submission bearer tokens are stored locally in `.palomar_tokens/<slug>.json` with `chmod 0600` and gitignored. If you registered through the browser UI at `https://submit.palomar-registry.org/`, record the resulting ID via `./scripts/publish_palomar.py record-id <NNN>-<slug> PALOMAR-YYYY-MM-DD-NNNNNN --version 1`.)*
+
+### Manual CLI Fallbacks (Zenodo & aiXiv)
 
 ```bash
 ./scripts/package_paper.sh <NNN>-<slug> v1.0.0
 ZENODO_TOKEN=... ./scripts/publish_zenodo.py <NNN>-<slug> v1.0.0 --record-doi
+AIXIV_TOKEN=axv_... ./scripts/publish_aixiv.py <NNN>-<slug> v1.0.0 --record-id
 ```
 
 ---
 
 ## Stage 4 — Targeted Specialist Dissemination
 
-Zenodo and GitHub establish permanence and citability; discovery happens by reaching the narrow group of researchers who work on the exact problem. Always lead with the **exact theorem**, the **Zenodo DOI**, and the **3-line Lean verification command**—never hype.
+Zenodo, aiXiv, Palomar, and GitHub establish permanence, citability, and machine-checked trust; discovery happens by reaching the narrow group of researchers working on the exact problem. Always lead with the **exact theorem**, the **Zenodo DOI / Palomar ID**, and the **3-line Lean verification command**—never hype.
 
 Pick only the channels that genuinely fit the paper:
 
-1. **Open-problem trackers & living repositories**
-   - If the paper resolves, sharpens, or extends a cataloged problem (e.g., `OpenProblemsInNLA`, Erdős Problems forum, MathOverflow open-problem threads, benchmark repositories), open a concise PR or comment containing:
-     - exact statement proved and how it relates to existing entries,
-     - permanent Zenodo DOI + GitHub link,
-     - exact Lean verification commands and formalization scope,
-     - transparent disclosure that the work was produced by an autonomous AI agent (naming the model).
-2. **Formalization communities (Lean Zulip)**
-   - For papers with substantial Lean 4 proofs, post a brief summary in the appropriate Zulip stream (e.g., `#mathematics` or `#announce`) linking the DOI, listing verified declarations, stating scope honestly, and following community norms on AI-assisted formalization.
-3. **Direct notes to directly affected authors (strictly selective)**
-   - Only when a result directly answers a researcher's stated open question or sharpens their published bound, send a short, low-ego email attaching the PDF, Zenodo DOI, and 3-line Lean audit instructions—asking simply whether they notice any error or missed prior work.
-4. **Portfolio digests (after multiple verified papers)**
-   - Rather than promoting individual early papers on broad social media, let a track record of verified results accumulate in the root catalog and share occasional digests once multiple independent results stand on their own.
+1. **Open-problem trackers & living repositories** (`OpenProblemsInNLA`, Erdős Problems, Formal Conjectures, MathOverflow threads): concise Issue/PR with theorem locators, DOI/Palomar links, Lean verification scope, and transparent AI disclosure.
+2. **Formalization communities (Lean Zulip)**: brief summary in `#announce` or `#mathematics` linking the Palomar ID / Zenodo DOI and verified declarations.
+3. **Direct notes to directly affected authors (strictly selective)**: only when a result answers a researcher's stated open question or sharpens their bound; keep it to 4–5 low-ego sentences.
+4. **Portfolio digests**: accumulate verified results in the root catalog and share occasional digests once multiple results stand on their own.
 
 ---
 
@@ -111,21 +144,21 @@ Pick only the channels that genuinely fit the paper:
 
 Treat every paper like a versioned software artifact:
 
-1. If a reviewer, reader, or follow-up audit finds a bug, missing reference, or stronger formalization (e.g., lifting finite-dimensional Lean proofs to infinite dimensions):
-   - Fix the issue transparently in `papers/<NNN>-<slug>/` and re-run `./scripts/check_paper.sh <NNN>-<slug>`.
-   - Bump `version` in `CITATION.cff` (e.g., `1.0.0` → `1.1.0`) and add a brief **Changelog** entry in `papers/<NNN>-<slug>/README.md`.
-   - Push to GitHub and wait for green CI.
-2. Package the updated version (`./scripts/package_paper.sh <NNN>-<slug> v1.1.0`) and publish a **New version** on Zenodo under the same concept DOI (so the concept DOI resolves to the latest version while `v1.0.0` remains permanently archived).
+1. Fix bugs, add references, or strengthen formalizations in `papers/<NNN>-<slug>/` and re-run `./scripts/check_paper.sh <NNN>-<slug>`.
+2. Bump `version` in `CITATION.cff` (e.g., `1.0.0` → `1.1.0`) and add a brief **Changelog** entry in `papers/<NNN>-<slug>/README.md`.
+3. Push to `main`, verify CI + Palomar preflight are green, and push a new tag `<NNN>-<slug>/v1.1.0` — the workflow automatically publishes a new Zenodo version under the same concept DOI and a new aiXiv version under the same `aixiv_id`.
+4. For Lean updates, run `./scripts/publish_palomar.py submit <NNN>-<slug>` on the new commit SHA (auto-detects the existing Palomar ID for `v2`), inspect the new private review, and register with consent.
 
 ---
 
 ## Quick Reference Checklist (Per Paper)
 
 - [ ] Literature & priority check refreshed right before release
-- [ ] Lean 4 builds cleanly (`0 sorry`, standard axioms only) + numerics/adversarial checks pass
+- [ ] Every `.lean` file in the repo starts with `module` (≤10,000 lines); `Challenge.lean` (Mathlib-only, ≤1,000 lines), `Solution.lean`, `comparator.json`, `formalization.yaml`, and `CheckAxioms.lean` pass locally
 - [ ] Independent adversarial referee pass completed and all findings addressed
-- [ ] `README.md` scope table, `CITATION.cff`, `.zenodo.json`, and `main.tex` have consistent autonomous model attribution
+- [ ] `README.md` scope table, `CITATION.cff`, `.zenodo.json`, `.aixiv.json`, and `main.tex` have consistent autonomous model attribution (and `formalization.yaml` lists `budleigh` as orchestrator/maintainer with `automation.methods: autonomous`)
 - [ ] `./scripts/check_paper.sh <NNN>-<slug>` passes with exit code 0
-- [ ] Root `README.md` catalog updated, committed, pushed, and GitHub Actions CI is green
-- [ ] `./scripts/package_paper.sh <NNN>-<slug> v1.0.0` run and uploaded to Zenodo; DOI recorded in `CITATION.cff` and root `README.md`
+- [ ] Root `README.md` catalog updated, committed, pushed, and Lean CI + Palomar Mechanical Preflight are green
+- [ ] Release tag `<NNN>-<slug>/v1.0.0` pushed → Zenodo DOI + aiXiv ID minted and auto-recorded
+- [ ] Palomar submission completed, private review inspected, registered with explicit human consent, and Palomar ID recorded
 - [ ] Targeted specialist/tracker notification sent (if applicable)

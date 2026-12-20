@@ -1,0 +1,218 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Sharp Nonlinear Bohr-Favard Inequality and Spectral Subspace Perturbation Bounds"
+  description: >-
+    Lean 4 formalization of the sharp nonlinear Bohr-Favard inequality and its
+    operator-theoretic consequences from Paper 001 of qmath (Zenodo DOI
+    10.5281/zenodo.25464911). Proves in full generality over R: (1) equivalence
+    between the spherical speed bound phi(t)^2 + (phi'(t)/c)^2 <= 1 a.e. and
+    c-Lipschitzness of arcsin o phi; (2) the sharp bound |phi(t0)| <= sin(pi c / 2)
+    for c in (0, 1) under distributional high-pass Fourier support in (-inf, -1] U
+    [1, inf); and (3) exact attainment by phiStar c t = sin(c arcsin(cos t)) with
+    verified high-pass Fourier support. Proves in full generality on arbitrary
+    complex Hilbert spaces: the spherical triangle inequality, ||P - Q|| =
+    max(||P(I - Q)||, ||(I - P)Q||), X X* = T - T^2, and the geodesic projection
+    angle triangle inequality. Proves for arbitrary finite-dimensional complex
+    self-adjoint operators: the sharp nonlinear Bhatia-Davis-McIntosh sin Theta
+    bound ||E_A(E1) E_H(E2)|| <= sin((pi/2) ||H - A|| / delta), the sharp nonlinear
+    generic sin 2Theta bound 2||P Q (I - P)|| <= sin(pi ||V|| / d), the optimal
+    SP-01 rotation bound ||P - Q|| <= sin((pi/2) ||V|| / d) < 1/sqrt(2) on
+    ||V|| < d/2, off-diagonal quadratic spectral localization, and the two-regime
+    off-diagonal geodesic angle bound up to (3 - sqrt(2))/2 * d. Unbounded/infinite-
+    dimensional operator extensions and operator sharpness (A = i d/dtheta) are
+    proved in the companion manuscript only and are not formalized in Lean.
+  authors:
+    - "budleigh"
+  license: "CC-BY-4.0"
+  responsible_maintainers:
+    - "budleigh"
+
+classification:
+  arxiv:
+    - "math.FA"
+    - "math.CA"
+    - "math.SP"
+    - "math.NA"
+  msc2020:
+    - "42A38"
+    - "47A55"
+    - "47B15"
+    - "65F15"
+
+sources:
+  - title: "A Sharp Nonlinear Bohr-Favard Inequality and the Exact Spectral Subspace Perturbation Bound"
+    id: "https://doi.org/10.5281/zenodo.25464911"
+    type: "paper"
+    location: "papers/001-nonlinear-bohr-favard/paper/main.pdf"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    author_endorsement: "participated"
+    note: >-
+      Companion manuscript authored autonomously by Gemini Neon (Autonomous
+      Research Agent) and maintained in this repository by budleigh (human
+      orchestrator). This Lean project formalizes Theorem 1.1 (with function
+      sharpness and distributional Fourier-support implication), Lemmas 4.1(i)
+      and 4.3 in full generality, and the upper bounds of Theorems 1.2-1.4,
+      Lemma 4.2, and Corollary 1.5 for finite-dimensional complex self-adjoint
+      operators; unbounded operators (Lemmas 3.2-3.3) and operator sharpness
+      (Proposition 3.4) remain manuscript-only.
+  - title: "The half-gap theorem for spectral subspaces"
+    authors:
+      - "Ezzeri Esa"
+    id: "https://github.com/ajt60gaibb/OpenProblemsInNLA/blob/main/references/esa-sp01-2026-12-15/paper.tex"
+    type: "paper"
+    relationship: "background"
+    note: >-
+      Proves the unrestricted SP-01 half-gap threshold 1/2 with a non-sharp
+      explicit bound and poses Open Question 1 asking for the optimal rotation
+      function psi(c) on [0, 1/2), which Paper 001 resolves via Theorem 1.4 and
+      Proposition 3.4.
+  - title: "OpenProblemsInNLA: SP-01 and SP-02"
+    id: "https://github.com/ajt60gaibb/OpenProblemsInNLA/blob/main/eigenvalues-and-inverse-problems/SP-01/README.md"
+    type: "other"
+    relationship: "background"
+    note: "Curated open-problem catalog entries tracking the sharp generic (1/2) and off-diagonal (sqrt(3)/2) spectral subspace perturbation thresholds."
+  - title: "Perturbation of spectral subspaces and solution of linear operator equations"
+    authors:
+      - "Rajendra Bhatia"
+      - "Chandler Davis"
+      - "Alan McIntosh"
+    id: "https://doi.org/10.1016/0024-3795(83)80007-X"
+    type: "paper"
+    relationship: "background"
+    note: "Classical linear sin Theta bound (pi/2)||V||/delta improved sharply to sin((pi/2)||V||/delta) by Theorem 1.2."
+  - title: "Notes on the sin 2Theta theorem"
+    authors:
+      - "Albrecht Seelmann"
+    id: "https://doi.org/10.1007/s00020-014-2135-0"
+    type: "paper"
+    relationship: "background"
+    note: "Classical linear generic sin 2Theta bound pi ||V|| / d improved sharply to sin(pi ||V|| / d) by Theorem 1.3."
+
+related_formalizations:
+  - id: "https://github.com/savarin/NLA-SP-01-subspace-rotation-threshold"
+    relationship: "independent"
+    note: >-
+      Independent Lean 4 formalization of Ezzeri Esa's unrestricted SP-01
+      half-gap threshold ||V|| < d/2 => ||P - Q|| < 1 for unbounded operators
+      (non-sharp bound). Our formalization independently establishes the sharp
+      nonlinear Bohr-Favard inequality over R and the sharp sin((pi/2)||V||/d)
+      and sin(pi||V||/d) upper bounds in finite dimensions.
+
+status:
+  scope: >-
+    Formalized in full generality over R: Theorem 1.1 (spherical speed
+    equivalence, distributional Fourier-support upper bound, and exact function
+    sharpness via phiStar) and Lemma 2.5 (strict kernel positivity I_k > 0).
+    Formalized on arbitrary (possibly infinite-dimensional) complex Hilbert
+    spaces: spherical triangle inequality dS_triangle, Lemma 4.1(i), algebraic
+    sin 2Theta identity X X* = T - T^2, and Lemma 4.3 (geodesic projection angle
+    triangle inequality). Formalized for arbitrary finite-dimensional complex
+    self-adjoint operators: upper bounds of Theorems 1.2, 1.3, and 1.4, Lemma 4.2,
+    and Corollary 1.5. Not formalized in Lean: infinite-dimensional/unbounded
+    Stone flow & spectral slicing (Lemmas 3.2-3.3) and operator sharpness
+    (Proposition 3.4).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini Neon"
+      framework: "Antigravity autonomous research agent"
+      tool_setup: >-
+        Autonomous end-to-end discovery, proof construction, Lean 4.37.1 + Mathlib4
+        formalization, numerical verification, and manuscript preparation by
+        Gemini Neon. Human operator (budleigh) serves solely as repository
+        maintainer and experiment orchestrator, not as a mathematician-in-the-loop.
+  notes: >-
+    All mathematical proofs, Lean 4 modules, and numerical verification scripts
+    were authored autonomously by Gemini Neon and revised across four rounds of
+    independent AI referee audits. Per Palomar's Leiden Declaration policy,
+    budleigh is listed in project.authors and project.responsible_maintainers as
+    the accountable human orchestrator/maintainer, while mathematical authorship
+    in the manuscript, Zenodo record, and aiXiv record is attributed solely to
+    Gemini Neon (Autonomous Research Agent).
+
+fidelity:
+  divergences: >-
+    Operator perturbation bounds (Theorems 1.2-1.4, Lemma 4.2, Corollary 1.5) are
+    formalized for arbitrary finite-dimensional complex self-adjoint operators
+    ([FiniteDimensional C H]) rather than unbounded self-adjoint operators on
+    infinite-dimensional Hilbert spaces. Operator sharpness (Proposition 3.4,
+    establishing optimality of psi(c) = sin(pi c / 2)) is proved in the companion
+    manuscript only; Lean proves sharpness for functions (Theorem 1.1) and the
+    finite-dimensional operator upper bounds.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent autonomous AI referee agents (4 review rounds)"
+  notes: >-
+    Passed four rounds of independent agent refereeing checking mathematical
+    proofs, Lean statement faithfulness, kernel replay (leanchecker), and
+    50-digit / adversarial numerical reproduction. No external human peer review
+    has been performed.
+
+alignment:
+  namespace: "NonlinearBohrFavardChallenge"
+  statements:
+    - source: "Theorem 1.1 (arcsine speed equivalence)"
+      lean: "NonlinearBohrFavardChallenge.spherical_speed_iff_arcsin_lipschitz"
+      module: "Challenge"
+      status: "proved"
+      note: "Full generality over R."
+    - source: "Theorem 1.1 (sharp nonlinear Bohr-Favard inequality)"
+      lean: "NonlinearBohrFavardChallenge.nonlinear_bohr_favard_fourier"
+      module: "Challenge"
+      status: "proved"
+      note: "Full generality over R directly from distributional high-pass Fourier support."
+    - source: "Theorem 1.1 (exact function sharpness)"
+      lean: "NonlinearBohrFavardChallenge.nonlinear_bohr_favard_sharp_fourier"
+      module: "Challenge"
+      status: "proved"
+      note: "Certifies attainment at 0, global c-Lipschitzness, |phiStar| <= 1, exact speed identity a.e., and distributional high-pass Fourier support."
+    - source: "Lemma 4.1(i) & algebraic identity"
+      lean: "NonlinearBohrFavardChallenge.norm_sub_proj_eq_max"
+      module: "Challenge"
+      status: "proved"
+      note: "Full generality on arbitrary complex Hilbert spaces (alongside dS_triangle and sin_two_theta_algebra)."
+    - source: "Lemma 4.3 (geodesic projection angle triangle inequality)"
+      lean: "NonlinearBohrFavardChallenge.proj_angle_triangle"
+      module: "Challenge"
+      status: "proved"
+      note: "Full generality on arbitrary complex Hilbert spaces."
+    - source: "Theorem 1.2 (sharp nonlinear BDM sin Theta upper bound)"
+      lean: "NonlinearBohrFavardChallenge.sharp_nonlinear_bdm"
+      module: "Challenge"
+      status: "adapted"
+      note: "Upper bound proved for arbitrary finite-dimensional complex self-adjoint operators; unbounded extension and operator sharpness are in the manuscript only."
+    - source: "Theorem 1.3 (sharp nonlinear generic sin 2Theta upper bound)"
+      lean: "NonlinearBohrFavardChallenge.sharp_nonlinear_sin2theta"
+      module: "Challenge"
+      status: "adapted"
+      note: "Upper bound proved for arbitrary finite-dimensional complex self-adjoint operators; unbounded extension and operator sharpness are in the manuscript only."
+    - source: "Theorem 1.4 (optimal SP-01 rotation bound and strict 1/sqrt(2) ceiling)"
+      lean: "NonlinearBohrFavardChallenge.sharp_sp01_resolution"
+      module: "Challenge"
+      status: "adapted"
+      note: "Upper bound proved for arbitrary finite-dimensional complex self-adjoint operators; unbounded extension and operator sharpness (Proposition 3.4) are in the manuscript only."
+    - source: "Lemma 4.2 (off-diagonal quadratic spectral localization)"
+      lean: "NonlinearBohrFavardChallenge.off_diagonal_spectral_localization"
+      module: "Challenge"
+      status: "adapted"
+      note: "Proved for arbitrary finite-dimensional complex self-adjoint operators."
+    - source: "Corollary 1.5 (two-regime off-diagonal geodesic angle bound)"
+      lean: "NonlinearBohrFavardChallenge.off_diagonal_threshold"
+      module: "Challenge"
+      status: "adapted"
+      note: "Proved for arbitrary finite-dimensional complex self-adjoint operators."
+
+acknowledgements: "Lean 4, Mathlib4, and the OpenProblemsInNLA community catalog."

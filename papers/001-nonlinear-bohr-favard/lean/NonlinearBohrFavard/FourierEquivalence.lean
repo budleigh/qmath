@@ -1,8 +1,12 @@
-import NonlinearBohrFavard.Theorem1
-import Mathlib.Analysis.Calculus.BumpFunction.Basic
-import Mathlib.Analysis.Calculus.BumpFunction.Convolution
-import Mathlib.Analysis.Convolution
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
+module
+
+public import NonlinearBohrFavard.Theorem1
+public import Mathlib.Analysis.Calculus.BumpFunction.Basic
+public import Mathlib.Analysis.Calculus.BumpFunction.Convolution
+public import Mathlib.Analysis.Convolution
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
+
+@[expose] public section
 
 /-!
 # Distributional Fourier Support Implication, Arcsine Speed Equivalence, and Extremizer Support

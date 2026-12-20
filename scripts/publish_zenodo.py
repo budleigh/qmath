@@ -86,18 +86,24 @@ def update_citation_cff(cff_path, doi, version_clean):
 
 
 def update_root_readme(readme_path, slug, doi):
-    """Update the Zenodo DOI cell for papers/<slug>/ in the root README.md catalog table."""
+    """Update or insert the Zenodo DOI badge for papers/<slug>/ in the root README.md catalog table
+    without clobbering co-located aiXiv or Palomar badges in the same cell."""
     badge = f"[![DOI](https://zenodo.org/badge/DOI/{doi}.svg)](https://doi.org/{doi})"
     lines = readme_path.read_text(encoding="utf-8").splitlines(keepends=True)
     updated = False
     new_lines = []
     for line in lines:
         if f"(papers/{slug}/)" in line and line.lstrip().startswith("|"):
-            # Split markdown table row preserving leading/trailing pipes
             parts = line.rstrip("\n").split("|")
-            # Format: ['', col1, col2, ..., doi_col, '']
             if len(parts) >= 8:
-                parts[-2] = f" {badge} "
+                cell = parts[-2].strip()
+                if re.search(r"\[!\[DOI\]\([^)]+\)\]\([^)]+\)", cell):
+                    cell = re.sub(r"\[!\[DOI\]\([^)]+\)\]\([^)]+\)", badge, cell)
+                elif cell in ("", "Pending", "*Pending*"):
+                    cell = badge
+                else:
+                    cell = f"{badge} · {cell}"
+                parts[-2] = f" {cell} "
                 line = "|".join(parts) + "\n"
                 updated = True
         new_lines.append(line)

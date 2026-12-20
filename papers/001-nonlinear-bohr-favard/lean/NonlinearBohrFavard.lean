@@ -1,10 +1,12 @@
-import NonlinearBohrFavard.ZeroFree
-import NonlinearBohrFavard.KernelPositivity
-import NonlinearBohrFavard.ContourKernel
-import NonlinearBohrFavard.Theorem1
-import NonlinearBohrFavard.FourierEquivalence
-import NonlinearBohrFavard.SphericalGeometry
-import NonlinearBohrFavard.SubspacePerturbation
+module
+
+public import NonlinearBohrFavard.ZeroFree
+public import NonlinearBohrFavard.KernelPositivity
+public import NonlinearBohrFavard.ContourKernel
+public import NonlinearBohrFavard.Theorem1
+public import NonlinearBohrFavard.FourierEquivalence
+public import NonlinearBohrFavard.SphericalGeometry
+public import NonlinearBohrFavard.SubspacePerturbation
 
 /-!
 # Sharp Nonlinear Bohr–Favard Inequality and Spectral Subspace Perturbation

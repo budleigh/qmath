@@ -1,6 +1,10 @@
-import NonlinearBohrFavard.ZeroFree
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
-import Mathlib.Analysis.Calculus.MeanValue
+module
+
+public import NonlinearBohrFavard.ZeroFree
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+public import Mathlib.Analysis.Calculus.MeanValue
+
+@[expose] public section
 
 /-!
 # Pointwise Positivity of the Contour Integrand `h_y(u)`

@@ -1,0 +1,294 @@
+name: Publish Paper (Zenodo, aiXiv, Palomar Preflight)
+
+on:
+  push:
+    tags:
+      - "*/v*"
+  workflow_dispatch:
+    inputs:
+      paper:
+        description: "Paper slug under papers/ (e.g. 001-nonlinear-bohr-favard)"
+        required: true
+        default: "001-nonlinear-bohr-favard"
+      version:
+        description: "Release version (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+      publish_zenodo:
+        description: "Publish to Zenodo and mint/version DOI"
+        required: false
+        type: boolean
+        default: true
+      zenodo_draft:
+        description: "Create Zenodo draft only (skips aiXiv and GitHub Release)"
+        required: false
+        type: boolean
+        default: false
+      zenodo_sandbox:
+        description: "Target Zenodo Sandbox (sandbox.zenodo.org; skips aiXiv and GitHub Release)"
+        required: false
+        type: boolean
+        default: false
+      publish_aixiv:
+        description: "Submit/version PDF on aiXiv (requires AIXIV_TOKEN secret and .aixiv.json)"
+        required: false
+        type: boolean
+        default: true
+      run_palomar_preflight:
+        description: "Run official Palomar mechanical preflight (Comparator + con-ron + Verso)"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      paper: ${{ steps.meta.outputs.paper }}
+      version: ${{ steps.meta.outputs.version }}
+      commit_sha: ${{ steps.meta.outputs.commit_sha }}
+      has_lean: ${{ steps.meta.outputs.has_lean }}
+      has_aixiv: ${{ steps.meta.outputs.has_aixiv }}
+      has_palomar: ${{ steps.meta.outputs.has_palomar }}
+      publish_zenodo: ${{ steps.meta.outputs.publish_zenodo }}
+      zenodo_draft: ${{ steps.meta.outputs.zenodo_draft }}
+      zenodo_sandbox: ${{ steps.meta.outputs.zenodo_sandbox }}
+      publish_aixiv: ${{ steps.meta.outputs.publish_aixiv }}
+      run_palomar_preflight: ${{ steps.meta.outputs.run_palomar_preflight }}
+      palomar_request_id: ${{ steps.meta.outputs.palomar_request_id }}
+      palomar_options: ${{ steps.meta.outputs.palomar_options }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve paper slug, version, and venue flags
+        id: meta
+        run: |
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            TAG="${{ github.ref_name }}"
+            PAPER="${TAG%%/*}"
+            VERSION="${TAG#*/}"
+            PUBLISH_ZENODO="true"
+            ZENODO_DRAFT="false"
+            ZENODO_SANDBOX="false"
+            PUBLISH_AIXIV="true"
+            RUN_PALOMAR="true"
+          else
+            PAPER="${{ inputs.paper }}"
+            VERSION="${{ inputs.version }}"
+            PUBLISH_ZENODO="${{ inputs.publish_zenodo }}"
+            ZENODO_DRAFT="${{ inputs.zenodo_draft }}"
+            ZENODO_SANDBOX="${{ inputs.zenodo_sandbox }}"
+            PUBLISH_AIXIV="${{ inputs.publish_aixiv }}"
+            RUN_PALOMAR="${{ inputs.run_palomar_preflight }}"
+          fi
+
+          if [[ ! -d "papers/${PAPER}" ]]; then
+            echo "ERROR: Paper directory papers/${PAPER} not found." >&2
+            exit 1
+          fi
+
+          COMMIT_SHA=$(git rev-parse HEAD)
+          HAS_LEAN="false"
+          HAS_AIXIV="false"
+          HAS_PALOMAR="false"
+          [[ -f "papers/${PAPER}/lean/lean-toolchain" ]] && HAS_LEAN="true"
+          [[ -f "papers/${PAPER}/.aixiv.json" ]] && HAS_AIXIV="true"
+          [[ -f "papers/${PAPER}/lean/comparator.json" && -f "papers/${PAPER}/lean/formalization.yaml" ]] && HAS_PALOMAR="true"
+
+          PALOMAR_REQ_ID=$(python3 -c 'import os; print("qm" + os.environ["GITHUB_RUN_ID"][-10:].rjust(10, "0"))')
+          PALOMAR_OPTS=$(python3 -c '
+          import json, sys
+          p = sys.argv[1]
+          print(json.dumps({
+              "project_path": f"papers/{p}/lean",
+              "comparator_config_path": f"papers/{p}/lean/comparator.json",
+              "formalization_metadata_path": f"papers/{p}/lean/formalization.yaml",
+              "authorization_relationship": "I am a responsible author or maintainer",
+          }, separators=(",", ":")))
+          ' "$PAPER")
+
+          {
+            echo "paper=${PAPER}"
+            echo "version=${VERSION}"
+            echo "commit_sha=${COMMIT_SHA}"
+            echo "has_lean=${HAS_LEAN}"
+            echo "has_aixiv=${HAS_AIXIV}"
+            echo "has_palomar=${HAS_PALOMAR}"
+            echo "publish_zenodo=${PUBLISH_ZENODO}"
+            echo "zenodo_draft=${ZENODO_DRAFT}"
+            echo "zenodo_sandbox=${ZENODO_SANDBOX}"
+            echo "publish_aixiv=${PUBLISH_AIXIV}"
+            echo "run_palomar_preflight=${RUN_PALOMAR}"
+            echo "palomar_request_id=${PALOMAR_REQ_ID}"
+            echo "palomar_options=${PALOMAR_OPTS}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Resolved: paper=${PAPER}, version=${VERSION}, commit=${COMMIT_SHA}, lean=${HAS_LEAN}, aixiv=${HAS_AIXIV}, palomar=${HAS_PALOMAR}"
+
+  palomar-preflight:
+    needs: resolve
+    if: ${{ needs.resolve.outputs.has_palomar == 'true' && needs.resolve.outputs.run_palomar_preflight == 'true' }}
+    permissions:
+      contents: read
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@c18d9ea8e9c24a9e334bc0e6c0900b241162ea92
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ needs.resolve.outputs.commit_sha }}
+      pipeline_commit: c18d9ea8e9c24a9e334bc0e6c0900b241162ea92
+      request_id: ${{ needs.resolve.outputs.palomar_request_id }}
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: ${{ needs.resolve.outputs.palomar_options }}
+
+  verify-and-publish:
+    needs: [resolve, palomar-preflight]
+    if: ${{ always() && needs.resolve.result == 'success' && (needs.palomar-preflight.result == 'success' || needs.palomar-preflight.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install elan (if paper has Lean formalization)
+        if: ${{ needs.resolve.outputs.has_lean == 'true' }}
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib cache (if paper has Lean formalization)
+        if: ${{ needs.resolve.outputs.has_lean == 'true' }}
+        working-directory: papers/${{ needs.resolve.outputs.paper }}/lean
+        run: lake exe cache get || true
+
+      - name: Run full pre-publication verification gate
+        run: ./scripts/check_paper.sh "${{ needs.resolve.outputs.paper }}"
+
+      - name: Package standalone PDF and clean archive
+        run: ./scripts/package_paper.sh "${{ needs.resolve.outputs.paper }}" "${{ needs.resolve.outputs.version }}"
+
+      - name: Publish to Zenodo and mint DOI
+        id: zenodo
+        if: ${{ needs.resolve.outputs.publish_zenodo == 'true' }}
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          ZENODO_SANDBOX_TOKEN: ${{ secrets.ZENODO_SANDBOX_TOKEN }}
+        run: |
+          ARGS=("${{ needs.resolve.outputs.paper }}" "${{ needs.resolve.outputs.version }}")
+          if [[ "${{ needs.resolve.outputs.zenodo_sandbox }}" == "true" ]]; then
+            ARGS+=("--sandbox")
+          fi
+          if [[ "${{ needs.resolve.outputs.zenodo_draft }}" == "true" ]]; then
+            ARGS+=("--draft")
+          fi
+          python3 scripts/publish_zenodo.py "${ARGS[@]}"
+
+      - name: Publish to aiXiv (if configured)
+        id: aixiv
+        if: ${{ needs.resolve.outputs.publish_aixiv == 'true' && needs.resolve.outputs.has_aixiv == 'true' && needs.resolve.outputs.zenodo_draft != 'true' && needs.resolve.outputs.zenodo_sandbox != 'true' }}
+        env:
+          AIXIV_TOKEN: ${{ secrets.AIXIV_TOKEN }}
+        run: |
+          if [[ -z "${AIXIV_TOKEN:-}" ]]; then
+            echo "Skipping aiXiv upload: AIXIV_TOKEN secret is not configured yet."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "aixiv_id=" >> "$GITHUB_OUTPUT"
+            echo "aixiv_url=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ARGS=("${{ needs.resolve.outputs.paper }}" "${{ needs.resolve.outputs.version }}")
+          if [[ -n "${{ steps.zenodo.outputs.doi }}" ]]; then
+            ARGS+=("--doi" "${{ steps.zenodo.outputs.doi }}")
+          fi
+          python3 scripts/publish_aixiv.py "${ARGS[@]}"
+
+      - name: Commit minted Zenodo DOI and aiXiv ID back to main
+        if: ${{ needs.resolve.outputs.zenodo_draft != 'true' && needs.resolve.outputs.zenodo_sandbox != 'true' && (steps.zenodo.outputs.published == 'true' || steps.aixiv.outputs.published == 'true') }}
+        run: |
+          PAPER="${{ needs.resolve.outputs.paper }}"
+          VERSION="${{ needs.resolve.outputs.version }}"
+          DOI="${{ steps.zenodo.outputs.doi }}"
+          AIXIV_ID="${{ steps.aixiv.outputs.aixiv_id }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          python3 -c '
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts")
+          import publish_zenodo as pz
+          import publish_aixiv as pa
+          slug, ver, doi, aixiv_id = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+          cff = Path("papers") / slug / "CITATION.cff"
+          readme = Path("README.md")
+          if doi:
+              pz.update_citation_cff(cff, doi, ver.lstrip("v"))
+              pz.update_root_readme(readme, slug, doi)
+          if aixiv_id:
+              pa.update_citation_cff_aixiv(cff, aixiv_id)
+              pa.update_root_readme_aixiv(readme, slug, aixiv_id)
+          ' "$PAPER" "$VERSION" "$DOI" "$AIXIV_ID"
+          if ! git diff --quiet; then
+            git add "papers/${PAPER}/CITATION.cff" README.md
+            MSG="Record release identifiers for ${PAPER} (${VERSION})"
+            [[ -n "${DOI}" ]] && MSG="${MSG} [Zenodo ${DOI}]"
+            [[ -n "${AIXIV_ID}" ]] && MSG="${MSG} [aiXiv ${AIXIV_ID}]"
+            git commit -m "${MSG}"
+            git push origin main
+          fi
+
+      - name: Create or update GitHub Release
+        if: ${{ needs.resolve.outputs.zenodo_draft != 'true' && needs.resolve.outputs.zenodo_sandbox != 'true' && (steps.zenodo.outputs.published == 'true' || steps.aixiv.outputs.published == 'true') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PAPER="${{ needs.resolve.outputs.paper }}"
+          VERSION="${{ needs.resolve.outputs.version }}"
+          TAG="${PAPER}/${VERSION}"
+          DOI="${{ steps.zenodo.outputs.doi }}"
+          ZENODO_URL="${{ steps.zenodo.outputs.record_url }}"
+          AIXIV_ID="${{ steps.aixiv.outputs.aixiv_id }}"
+          AIXIV_URL="${{ steps.aixiv.outputs.aixiv_url }}"
+          PALOMAR_RESULT="${{ needs.palomar-preflight.result }}"
+
+          NOTES_FILE=$(mktemp)
+          {
+            echo "Automated release for **\`papers/${PAPER}\`** (${VERSION})."
+            echo ""
+            if [[ -n "${DOI}" ]]; then
+              echo "- **Zenodo DOI**: [![DOI](https://zenodo.org/badge/DOI/${DOI}.svg)](https://doi.org/${DOI}) (\`${DOI}\`)"
+              echo "- **Zenodo Record**: ${ZENODO_URL}"
+            fi
+            if [[ -n "${AIXIV_ID}" ]]; then
+              echo "- **aiXiv Preprint**: [${AIXIV_ID}](${AIXIV_URL})"
+            fi
+            if [[ "${PALOMAR_RESULT}" == "success" ]]; then
+              echo "- **Palomar Mechanical Preflight**: Passed (Comparator + Lean kernel + con-ron). Submit via \`./scripts/publish_palomar.py submit ${PAPER} --commit ${{ needs.resolve.outputs.commit_sha }}\`, inspect the private review, then register with explicit consent."
+            fi
+            echo "- **Verification**: Passed clean-room Lean 4 build and standard-axiom audit (\`./scripts/check_paper.sh ${PAPER}\`)."
+          } > "${NOTES_FILE}"
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              "dist/qmath-${PAPER}-${VERSION}.pdf" \
+              "dist/qmath-${PAPER}-${VERSION}.zip" \
+              --clobber
+            gh release edit "${TAG}" --notes-file "${NOTES_FILE}"
+          else
+            gh release create "${TAG}" \
+              "dist/qmath-${PAPER}-${VERSION}.pdf" \
+              "dist/qmath-${PAPER}-${VERSION}.zip" \
+              --target main \
+              --title "${PAPER} (${VERSION})" \
+              --notes-file "${NOTES_FILE}"
+          fi
+          rm -f "${NOTES_FILE}"

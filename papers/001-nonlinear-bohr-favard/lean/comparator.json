@@ -1,0 +1,24 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "NonlinearBohrFavardChallenge.spherical_speed_iff_arcsin_lipschitz",
+    "NonlinearBohrFavardChallenge.nonlinear_bohr_favard_fourier",
+    "NonlinearBohrFavardChallenge.nonlinear_bohr_favard_sharp_fourier",
+    "NonlinearBohrFavardChallenge.dS_triangle",
+    "NonlinearBohrFavardChallenge.norm_sub_proj_eq_max",
+    "NonlinearBohrFavardChallenge.sin_two_theta_algebra",
+    "NonlinearBohrFavardChallenge.proj_angle_triangle",
+    "NonlinearBohrFavardChallenge.sharp_nonlinear_bdm",
+    "NonlinearBohrFavardChallenge.sharp_nonlinear_sin2theta",
+    "NonlinearBohrFavardChallenge.sharp_sp01_resolution",
+    "NonlinearBohrFavardChallenge.off_diagonal_spectral_localization",
+    "NonlinearBohrFavardChallenge.off_diagonal_threshold"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

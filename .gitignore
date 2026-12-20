@@ -27,9 +27,10 @@ __pycache__/
 *.snm
 *.vrb
 
-# Release packaging output & local referee review scratchpads
+# Release packaging output, local referee review scratchpads, and private Palomar bearer tokens
 dist/
 reviews/
+.palomar_tokens/
 
 # OS & editor clutter
 .DS_Store

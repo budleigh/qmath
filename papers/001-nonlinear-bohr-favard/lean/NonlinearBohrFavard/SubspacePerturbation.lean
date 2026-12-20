@@ -1,8 +1,12 @@
-import NonlinearBohrFavard.Theorem1
-import NonlinearBohrFavard.SphericalGeometry
-import Mathlib.Analysis.InnerProductSpace.Spectrum
-import Mathlib.Analysis.Normed.Operator.LinearIsometry
-import Mathlib.Topology.Order.IntermediateValue
+module
+
+public import NonlinearBohrFavard.Theorem1
+public import NonlinearBohrFavard.SphericalGeometry
+public import Mathlib.Analysis.InnerProductSpace.Spectrum
+public import Mathlib.Analysis.Normed.Operator.LinearIsometry
+public import Mathlib.Topology.Order.IntermediateValue
+
+@[expose] public section
 
 /-!
 # Sharp Nonlinear Subspace Perturbation Theorems (Theorems 2, 3, 4 and Corollary 5)

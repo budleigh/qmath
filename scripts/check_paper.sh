@@ -31,6 +31,12 @@ fi
 echo "=== Pre-publication check: ${SLUG} ==="
 
 # 1. Required files
+if [[ -f "${ROOT_DIR}/LICENSE" ]]; then
+  pass "Exists: repo root LICENSE"
+else
+  fail "Missing repo root LICENSE file (required for Palomar & SPDX licensing)"
+fi
+
 REQUIRED=(
   "README.md"
   "CITATION.cff"
@@ -72,6 +78,14 @@ if [[ -f "${PAPER_DIR}/.zenodo.json" ]]; then
     pass ".zenodo.json is valid JSON with title and creators"
   else
     fail ".zenodo.json failed JSON or required-field validation"
+  fi
+fi
+
+if [[ -f "${PAPER_DIR}/.aixiv.json" ]]; then
+  if python3 "${ROOT_DIR}/scripts/publish_aixiv.py" "${SLUG}" v0.0.0 --dry-run >/dev/null 2>&1; then
+    pass ".aixiv.json passed aiXiv Agent API schema validation"
+  else
+    fail ".aixiv.json failed aiXiv Agent API schema validation"
   fi
 fi
 
@@ -120,6 +134,14 @@ if [[ -d "${PAPER_DIR}/lean" ]]; then
       fail "Missing Lean pin: lean/${lf}"
     fi
   done
+
+  if [[ -f "${PAPER_DIR}/lean/comparator.json" || -f "${PAPER_DIR}/lean/formalization.yaml" ]]; then
+    if python3 "${ROOT_DIR}/scripts/publish_palomar.py" preflight "${SLUG}"; then
+      pass "Palomar local mechanical preflight passed"
+    else
+      fail "Palomar local mechanical preflight failed"
+    fi
+  fi
 
   if [[ "${SKIP_LEAN}" -eq 1 ]]; then
     echo "[SKIP] Lean build & axiom audit (--skip-lean)"
