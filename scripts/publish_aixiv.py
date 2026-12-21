@@ -239,6 +239,7 @@ def main():
         headers={
             "Authorization": f"Bearer {token}",
             "Content-Type": content_type,
+            "User-Agent": "qmath-aixiv-client/1.0 (+https://github.com/budleigh/qmath)",
         },
         method="POST",
     )

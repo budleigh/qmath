@@ -50,7 +50,10 @@ PALOMAR_ID_RE = re.compile(r"^PALOMAR-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}$")
 
 def http_json(method, url, payload=None, bearer_token=None):
     """Send an HTTP JSON request and return (status, parsed_json_or_text)."""
-    headers = {"Accept": "application/json"}
+    headers = {
+        "Accept": "application/json",
+        "User-Agent": "qmath-palomar-client/1.0 (+https://github.com/budleigh/qmath)",
+    }
     data = None
     if bearer_token:
         headers["Authorization"] = f"Bearer {bearer_token}"
@@ -557,10 +560,10 @@ def record_palomar_id(slug, palomar_id, version):
         print(f"ERROR: Invalid Palomar ID format: {palomar_id}", file=sys.stderr)
         sys.exit(1)
     cff_path = ROOT_DIR / "papers" / slug / "CITATION.cff"
-    url = f"https://palomar-registry.org/entry?id={palomar_id}&version={version}"
+    url = f"https://palomar-registry.org/entry.html?id={palomar_id}&version={version}"
     text = cff_path.read_text(encoding="utf-8")
     if re.search(r"PALOMAR-\d{4}-\d{2}-\d{2}-\d{6}", text):
-        text = re.sub(r"https://palomar-registry\.org/entry\?id=PALOMAR-[0-9-]+(?:&version=\d+)?", url, text)
+        text = re.sub(r"https://palomar-registry\.org/entry(?:\.html)?\?id=PALOMAR-[0-9-]+(?:&version=\d+)?", url, text)
         text = re.sub(r"PALOMAR-\d{4}-\d{2}-\d{2}-\d{6}(?:\s+v\d+)?", f"{palomar_id} v{version}", text)
     elif re.search(r"^identifiers:\s*$", text, flags=re.MULTILINE):
         entry = (
