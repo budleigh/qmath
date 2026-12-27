@@ -1,0 +1,11 @@
+name = "publication"
+defaultTargets = ["Audit"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "Proofs"
+
+[[lean_lib]]
+name = "Audit"

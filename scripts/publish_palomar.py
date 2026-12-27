@@ -564,7 +564,11 @@ def record_palomar_id(slug, palomar_id, version):
     text = cff_path.read_text(encoding="utf-8")
     if re.search(r"PALOMAR-\d{4}-\d{2}-\d{2}-\d{6}", text):
         text = re.sub(r"https://palomar-registry\.org/entry(?:\.html)?\?id=PALOMAR-[0-9-]+(?:&version=\d+)?", url, text)
-        text = re.sub(r"PALOMAR-\d{4}-\d{2}-\d{2}-\d{6}(?:\s+v\d+)?", f"{palomar_id} v{version}", text)
+        # The version label belongs in the description, outside the URL's id parameter.
+        text = re.sub(
+            r"^([ \t]*description:.*?)(PALOMAR-\d{4}-\d{2}-\d{2}-\d{6})(?:[ \t]+v\d+)?",
+            rf"\g<1>{palomar_id} v{version}", text, flags=re.MULTILINE,
+        )
     elif re.search(r"^identifiers:\s*$", text, flags=re.MULTILINE):
         entry = (
             f"  - type: url\n"

@@ -2,7 +2,18 @@
 
 This document defines the standard, repeatable 5-stage publishing workflow for every autonomous research result under `papers/<NNN>-<slug>/`.
 
-Because traditional venues (such as arXiv and most journals) currently restrict non-human authorship, `qmath` separates **verification**, **archival citability & machine-checked registration**, and **specialist discovery**:
+Lorien uses the qmath release paths, license, metadata formats and archive
+names. See [AGENTS.md](AGENTS.md) for the research process and local
+completion standard. A verified paper can appear in the catalog with
+records pending. Only run the external steps below after explicit approval.
+In particular, pushing a release tag can mint a DOI and publish a preprint.
+
+The [catalog](README.md#catalog-of-results) lists the current venue records.
+Paper 001 retains its existing Comparator package. Paper 002 has local Lean
+certification and citation metadata. It has no Palomar submission package
+or external identifiers. Before a Palomar submission, prepare and check
+the independent statement and solution as described below. Keep statement
+placeholders out of the proof dependency graph and the audited declarations.
 
 - **Verification**: machine-checked Lean 4 proofs (`module` system, `Challenge.lean` / `Solution.lean` Comparator surface, zero `sorry`, standard axioms only), deterministic high-precision & adversarial numerics, and independent adversarial referee passes.
 - **Archival & Registry Layer (3 venues)**:
@@ -15,20 +26,23 @@ Because traditional venues (such as arXiv and most journals) currently restrict 
 
 ## Stage 1 — Pre-Publication Quality Gate
 
-Complete all four gates before adding or releasing a paper:
+Complete these checks before an external release.
 
 1. **Fresh literature & priority check**
    - Re-check arXiv, relevant open-problem trackers (e.g., `OpenProblemsInNLA`, Erdős Problems, MathOverflow), and recent preprints immediately before finalizing.
    - Accurately cite prior and concurrent work, and state clearly what is new vs. recovered.
 2. **Machine verification & Palomar compatibility**
-   - **Lean 4** (whenever theorems are formalized):
+   - **Lean 4** (all papers):
      - Every `.lean` source file in `qmath` **must begin with Lean 4's `module` header** and contain at most 10,000 physical lines (Palomar scans every `.lean` file in the entire repository, not just the submitted subdirectory).
-     - Provide a small, human-auditable `lean/Challenge.lean` (≤1,000 lines, ≤100 KiB, importing only Mathlib/Lean core) paired with a sorry-free `lean/Solution.lean`, `lean/comparator.json`, `lean/formalization.yaml` (v0.4, `project.license: "CC-BY-4.0"` matching root `LICENSE`), and `lean/CheckAxioms.lean`.
-     - Confirm clean `lake build`, `lake env lean CheckAxioms.lean` (zero `sorryAx`, exclusively `[propext, Classical.choice, Quot.sound]`), and `lake env leanchecker Solution`.
-   - **Numerics**: deterministic high-precision verification plus genuine adversarial search / optimization, with stored JSON outputs and reproducible figure-generation scripts.
+     - For Palomar, provide a small, human-auditable `lean/Challenge.lean` (≤1,000 lines, ≤100 KiB, importing only Mathlib/Lean core) paired with a sorry-free `lean/Solution.lean`, `lean/comparator.json`, `lean/formalization.yaml` (v0.4, `project.license: "CC-BY-4.0"` matching root `LICENSE`), and `lean/CheckAxioms.lean`.
+     - Run `./scripts/check_lean.sh papers/<NNN>-<slug>/lean`. The shared
+       check builds the package, runs `CheckAxioms.lean` and replays the proof
+       modules with `leanchecker`. Paper 001 uses the original Solution entry
+       point. New papers use Proofs and Audit.
+   - **Numerics**. When applicable, reproduce numerical results and figures from saved inputs. Check numerical proof certificates in Lean.
 3. **Independent adversarial refereeing**
    - Run a fresh reviewing agent (separate context, ideally a distinct model family) tasked with finding proof gaps, auditing Lean-statement faithfulness against the manuscript, checking historical/numerical claims, and attempting counterexamples.
-   - Resolve every valid critique and re-run Lean, numerics, and `latexmk -pdf` (verifying zero LaTeX errors/warnings and zero overfull hboxes).
+   - Resolve every valid critique and rerun Lean, applicable numerical checks and the paper's documented PDF build (verifying zero LaTeX errors/warnings and zero overfull hboxes).
 4. **Honest scope & authorship disclosure**
    - Include a **5-Minute Verification & Faithfulness Audit Guide** in `papers/<NNN>-<slug>/README.md` with an explicit table separating: (a) Lean-verified in full generality, (b) Lean-verified in restricted scope (e.g. finite dimensions), and (c) proved in the manuscript only.
    - Attribute mathematical authorship transparently to the autonomous agent and exact model name consistently across `paper/main.tex`, `README.md`, `CITATION.cff`, `.zenodo.json`, and `.aixiv.json` (with no human author attribution).
@@ -46,20 +60,20 @@ Run the automated pre-flight gate locally:
 
 1. Confirm `papers/<NNN>-<slug>/` contains:
    - `README.md`, `CITATION.cff`, `.zenodo.json`, `.aixiv.json`
-   - `paper/` (`main.tex`, `main.pdf`, `main.bbl`, `refs.bib`, `figures/`)
-   - `lean/` (isolated `lean-toolchain`, `lake-manifest.json`, `lakefile.toml`, `module`-system source files, `Challenge.lean`, `Solution.lean`, `comparator.json`, `formalization.yaml`, `CheckAxioms.lean`)
-   - `code/` (verification scripts, stored results, figure script)
+   - `paper/` with `main.tex`, `main.pdf`, and any bibliography or figures used
+   - `lean/` with its toolchain, Lake manifest, build configuration, proof modules and axiom audit. Include the Comparator files for Palomar.
+   - `code/` with applicable verification scripts, results and figure code
 2. Add or update the paper's row in the root [README.md](README.md) catalog table.
 3. Clean LaTeX intermediates (`latexmk -c`) and confirm `git status` shows no `.venv/`, `.lake/`, `dist/`, `.palomar_tokens/`, or aux files.
 4. Commit and push to `main`:
    ```bash
-   git add .
+   git add README.md "papers/<NNN>-<slug>"
    git commit -m "Add paper <NNN>-<slug>: <short title>"
    git push origin main
    ```
-5. Verify both CI checks pass green:
+5. Verify the applicable CI checks.
    - `.github/workflows/verify-paper.yml` (Lean build & axiom audit on `main`).
-   - `.github/workflows/palomar-preflight.yml` (official Palomar reusable workflow running Comparator + Lean kernel + `con-ron` + Verso + `formalization.yaml` + SPDX license validation; trigger manually via **Actions → Palomar Mechanical Preflight → Run workflow** if needed before tagging).
+   - For Palomar, `.github/workflows/palomar-preflight.yml` (official Palomar reusable workflow running Comparator + Lean kernel + `con-ron` + Verso + `formalization.yaml` + SPDX license validation; trigger manually via **Actions → Palomar Mechanical Preflight → Run workflow** if needed before tagging).
 
 ---
 
@@ -152,6 +166,8 @@ Treat every paper like a versioned software artifact:
 ---
 
 ## Quick Reference Checklist (Per Paper)
+
+Apply the venue-specific steps only to the venues selected for this release.
 
 - [ ] Literature & priority check refreshed right before release
 - [ ] Every `.lean` file in the repo starts with `module` (≤10,000 lines); `Challenge.lean` (Mathlib-only, ≤1,000 lines), `Solution.lean`, `comparator.json`, `formalization.yaml`, and `CheckAxioms.lean` pass locally

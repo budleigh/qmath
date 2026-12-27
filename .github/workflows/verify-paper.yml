@@ -5,15 +5,22 @@ on:
     branches: [main]
     paths:
       - "papers/*/lean/**"
+      - "scripts/check_lean.sh"
+      - ".github/workflows/verify-paper.yml"
   pull_request:
     paths:
       - "papers/*/lean/**"
+      - "scripts/check_lean.sh"
+      - ".github/workflows/verify-paper.yml"
   workflow_dispatch:
     inputs:
       paper:
         description: "Paper slug under papers/ (e.g. 001-nonlinear-bohr-favard)"
         required: true
         default: "001-nonlinear-bohr-favard"
+
+permissions:
+  contents: read
 
 jobs:
   detect-papers:
@@ -25,9 +32,12 @@ jobs:
         with:
           fetch-depth: 0
       - id: list
+        env:
+          PAPER: ${{ inputs.paper }}
         run: |
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            echo "papers=[\"${{ inputs.paper }}\"]" >> "$GITHUB_OUTPUT"
+            [[ "$PAPER" =~ ^[0-9]{3}-[a-z0-9-]+$ && -d "papers/$PAPER/lean" ]]
+            echo "papers=$(jq -cn --arg p "$PAPER" '[$p]')" >> "$GITHUB_OUTPUT"
           else
             if [[ "${{ github.event_name }}" == "pull_request" ]]; then
               BASE="${{ github.event.pull_request.base.sha }}"
@@ -35,13 +45,14 @@ jobs:
               BASE="${{ github.event.before }}"
             fi
             CHANGED=""
-            if [[ -n "$BASE" && "$BASE" != "0000000000000000000000000000000000000000" ]]; then
+            if [[ -n "$BASE" && "$BASE" != "0000000000000000000000000000000000000000" ]] &&
+               git diff --quiet "$BASE" HEAD -- scripts/check_lean.sh .github/workflows/verify-paper.yml; then
               CHANGED=$(git diff --diff-filter=ACMR --name-only "$BASE" HEAD -- 'papers/*/lean/**' 2>/dev/null | cut -d/ -f2 | sort -u || true)
             fi
             if [[ -z "$CHANGED" ]]; then
               CHANGED=$(find papers -mindepth 2 -maxdepth 2 -name lean -type d | cut -d/ -f2 | sort)
             fi
-            JSON=$(printf '%s\n' $CHANGED | grep -v '^$' | jq -R . | jq -s -c .)
+            JSON=$(printf '%s\n' "$CHANGED" | jq -Rnc '[inputs | select(length > 0)]')
             echo "papers=${JSON}" >> "$GITHUB_OUTPUT"
           fi
 
@@ -59,35 +70,10 @@ jobs:
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Fetch Mathlib cache and build Lean 4 formalization
+      - name: Fetch Mathlib cache
         working-directory: papers/${{ matrix.paper }}/lean
-        run: |
-          lake exe cache get || true
-          lake build
-      - name: Audit axioms and ensure zero sorry
-        working-directory: papers/${{ matrix.paper }}/lean
-        run: |
-          if [[ -f CheckAxioms.lean ]]; then
-            OUTPUT=$(lake env lean CheckAxioms.lean)
-            echo "$OUTPUT"
-            python3 -c '
-          import re, sys
-          text = sys.stdin.read()
-          allowed = {"propext", "Classical.choice", "Quot.sound"}
-          matches = re.findall(r"'\''([^'\'']+)'\''\s+depends on axioms:\s*\[([^\]]*)\]", text)
-          if not matches:
-              print("ERROR: No axiom audit lines found!", file=sys.stderr)
-              sys.exit(1)
-          bad = []
-          for name, body in matches:
-              axioms = {a.strip() for a in body.split(",") if a.strip()}
-              extra = axioms - allowed
-              if extra:
-                  bad.append(f"{name}: disallowed {sorted(extra)}")
-          if bad:
-              for b in bad:
-                  print(f"ERROR: {b}", file=sys.stderr)
-              sys.exit(1)
-          print(f"Verified {len(matches)} declarations use only standard axioms.")
-          ' <<< "$OUTPUT"
-          fi
+        run: lake exe cache get
+      - name: Build, audit and replay the proofs
+        env:
+          PAPER: ${{ matrix.paper }}
+        run: ./scripts/check_lean.sh "papers/$PAPER/lean"

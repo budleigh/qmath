@@ -144,69 +144,23 @@ if [[ -d "${PAPER_DIR}/lean" ]]; then
   fi
 
   if [[ "${SKIP_LEAN}" -eq 1 ]]; then
-    echo "[SKIP] Lean build & axiom audit (--skip-lean)"
+    echo "[SKIP] Lean build, axiom audit and replay (--skip-lean)"
+  elif "${ROOT_DIR}/scripts/check_lean.sh" "${PAPER_DIR}/lean"; then
+    pass "Lean build, axiom audit and replay passed"
   else
-    if ! command -v lake >/dev/null 2>&1; then
-      export PATH="${HOME}/.elan/bin:${PATH}"
-    fi
-    if ! command -v lake >/dev/null 2>&1; then
-      fail "lake not found in PATH (install elan or run with --skip-lean)"
-    else
-      echo "--- Running lake build in papers/${SLUG}/lean ---"
-      BUILD_LOG=$(mktemp)
-      if (cd "${PAPER_DIR}/lean" && lake build >"${BUILD_LOG}" 2>&1); then
-        tail -n 1 "${BUILD_LOG}"
-        pass "lake build succeeded"
-      else
-        tail -n 40 "${BUILD_LOG}" >&2
-        fail "lake build failed"
-      fi
-      rm -f "${BUILD_LOG}"
-
-      if [[ -f "${PAPER_DIR}/lean/CheckAxioms.lean" ]]; then
-        echo "--- Running lake env lean CheckAxioms.lean ---"
-        AXIOM_OUT=""
-        if AXIOM_OUT=$(cd "${PAPER_DIR}/lean" && lake env lean CheckAxioms.lean 2>&1); then
-          echo "${AXIOM_OUT}"
-          if python3 -c '
-import re, sys
-text = sys.stdin.read()
-allowed = {"propext", "Classical.choice", "Quot.sound"}
-matches = re.findall(r"'\''([^'\'']+)'\''\s+depends on axioms:\s*\[([^\]]*)\]", text)
-if not matches:
-    print("No axiom audit lines found!", file=sys.stderr)
-    sys.exit(1)
-bad = []
-for name, body in matches:
-    axioms = {a.strip() for a in body.split(",") if a.strip()}
-    extra = axioms - allowed
-    if extra:
-        bad.append(f"{name}: disallowed {sorted(extra)}")
-if bad:
-    for b in bad:
-        print(b, file=sys.stderr)
-    sys.exit(1)
-print(f"Verified {len(matches)} declarations use only standard axioms.")
-' <<< "${AXIOM_OUT}"; then
-            pass "CheckAxioms.lean passed (zero sorryAx, standard axioms only)"
-          else
-            fail "CheckAxioms.lean reported disallowed axioms or sorryAx"
-          fi
-        else
-          echo "${AXIOM_OUT}" >&2
-          fail "CheckAxioms.lean exited with error"
-        fi
-      else
-        fail "Missing lean/CheckAxioms.lean audit file"
-      fi
-    fi
+    fail "Lean verification failed"
   fi
+else
+  fail "Missing Lean formalization"
 fi
 
 echo "========================================="
 if [[ "${FAILURES}" -eq 0 ]]; then
-  echo "ALL CHECKS PASSED for ${SLUG}."
-  echo "Next: git commit/push -> verify CI -> ./scripts/package_paper.sh ${SLUG} v1.0.0"
+  if [[ "${SKIP_LEAN}" -eq 1 ]]; then
+    echo "Packaging checks passed for ${SLUG}. Lean checks were skipped."
+  else
+    echo "ALL CHECKS PASSED for ${SLUG}."
+  fi
   exit 0
 else
   echo "${FAILURES} CHECK(S) FAILED for ${SLUG}." >&2

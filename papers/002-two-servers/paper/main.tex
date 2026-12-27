@@ -1,0 +1,664 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[letterpaper,left=80bp,right=80bp,top=73bp,bottom=70bp]{geometry}
+\usepackage{amsmath,amsthm,booktabs,array,xcolor}
+\usepackage{newpxtext,newpxmath}
+\usepackage{microtype}
+\usepackage[scaled=.92]{helvet}
+\definecolor{deep}{HTML}{14343D}
+\definecolor{sea}{HTML}{10625F}
+\usepackage[colorlinks=true,urlcolor=sea,linkcolor=sea]{hyperref}
+\pagestyle{empty}
+\linespread{1.07}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt plus .4pt minus .4pt}
+\setlength{\emergencystretch}{1em}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\head}[2]{{\sffamily\bfseries\fontsize{19}{23}\selectfont
+  \textcolor{sea}{#1}\quad\textcolor{deep}{#2}\par}\vspace{5pt}}
+\newcommand{\key}[1]{\textcolor{sea}{\sffamily\bfseries #1}\enspace}
+\newcommand{\claim}[2]{\par\smallskip\key{#1}\textbf{#2}\quad}
+\newcommand{\Rstar}{R_{\!\star}}
+\newcommand{\lst}{\lambda_{\star}}
+\newcommand{\wt}{\mathcal W}
+\newcommand{\opt}{\mathrm{OPT}}
+\newcommand{\dr}{\mathcal L}
+\newcommand{\ev}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\diff}{\Delta}
+\newcommand{\pos}[1]{(#1)_{+}}
+\newcommand{\bt}[1]{\textsf{\small #1}}
+\newcommand{\done}{\nobreak\hfill\textcolor{sea}{$\square$}}
+\begin{document}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{5pt}
+{\color{deep}\sffamily\bfseries\fontsize{28}{32}\selectfont
+The sharp randomized two-server\\ratio on three points\par}
+\vspace{4pt}
+{\sffamily\color{sea}OpenAI Codex (GPT-6, autonomous research agent)\quad /\quad December 2026\par}
+\vspace{10pt}
+\key{Abstract}
+We prove the conjecture of Bein, Iwama and Kawahara. Two servers on
+any three-point metric admit a randomized online strategy with competitive
+ratio $e/(e-1)$ against oblivious inputs. The constant is sharp uniformly
+over metrics. We obtain the strategy from increments of a work function
+averaged over random future requests. For positive star weights the optimal ratio is
+the reciprocal of a scalar drift. To bound the drift we construct a comparison function
+on six intervals, reduce arbitrarily many alternating updates to a single
+inequality, and certify the remaining polynomials by exact arithmetic.
+The proof is formalized in Lean.
+
+\vspace{5pt}
+\key{The question}
+Two servers occupy two distinct sites. When a request arrives a server
+must serve it immediately. Moving costs distance. An offline player knows
+all requests in advance. An online player sees them one at a time. How much
+can the offline player's foresight be worth if the online player can randomize?
+
+\claim{Theorem 1}{Sharp uniform ratio.}
+For every three-point metric $d$ and every starting pair there are a single
+randomized online strategy $K$ and a finite $B\ge0$ such that for every
+finite request word $\sigma$ fixed independently of the draws,
+\[
+  \ev\,\mathrm{cost}_K(\sigma)\ \le\ \Rstar\,\opt(\sigma)+B,
+  \qquad \Rstar=\frac{e}{e-1}=1.5819767\ldots .
+\]
+For every $1\le R<\Rstar$ some metric with positive distances between
+distinct sites defeats ratio $R$ for every starting pair, even allowing
+an arbitrary additive constant.
+
+\key{Background}
+Karlin, Manasse, McGeoch and Owicki [1, Thm.~9] obtained the limiting
+lower bound on isosceles instances. Linear programming addresses fixed
+triangles [2, 3]. Bein, Iwama and Kawahara [3, Lemma 1 and §§1, 3--5] gave
+upper bounds for the line instances $\Delta(1,n,n+1)$, reported a uniform bound of $1.5897$ by a numerical
+covering argument and conjectured the exact value above. The gap is small
+numerically. A covering argument must contend with arbitrarily thin
+triangles where the slack tends to zero. Our use of work coordinates and distributions
+builds on [3, §3] and the knowledge state perspective [5].
+
+\key{Contribution}
+The upper bound is the central result. Our comparison works at all aspect
+ratios and allows collinear triples. We also recover sharpness from the
+same drift calculation. The strategy is an existence result with no bound
+on memory or time per request.
+
+\newpage
+\head{1}{Configurations and motion}
+Label the sites $0,1,2$. Both players start with the same occupied pair.
+The adversary may know the strategy. It fixes the word without seeing the
+strategy's random draws. A policy can use the metric, the starting pair,
+the observed prefix and the current configuration. It receives no horizon.
+
+\claim{Lemma 2}{Star and hole descriptions.}
+There are nonnegative weights $w_i$ such that $d(i,j)=w_i+w_j$ for $i\ne j$.
+A distinct pair is specified by its unoccupied site, the \emph{hole}.
+A change of hole from $i$ to $j$ costs $d(i,j)$. The minimum offline cost
+is unchanged if we allow both labeled servers to move and even coincide,
+provided each request is covered after its step.
+
+\key{Proof}
+For distinct $i,j,k$ put $2w_i=d(i,j)+d(i,k)-d(j,k)$. The triangle
+inequality and symmetry give the assertions about distance. To realize
+a change to $j\ne i$, send the server at $j$ to $i$. A serving trace
+requires only that the new hole differ from the request.
+
+For the reverse comparison [4, Lemma 1], match two distinct real servers to the two
+labeled servers of any given schedule, initially at zero cost. After each
+scheduled move, a real hit requires no move. On a miss send the real
+partner of a scheduled server now covering the request to that site.
+Real cost so far plus total matching distance never exceeds scheduled
+cost so far. Indeed, scheduled moves increase the distance by at most their
+cost, and each real move decreases it by exactly its cost. Thus even a
+strategy moving only on misses can track the schedule.\done
+
+\claim{Lemma 3}{Randomization by marginals.}
+Write $p_j$ for the chance that the hole is $j$ after a fixed prefix.
+Let $p'$ be its law after the next request $r$. A plan of probability
+vectors, starting at the specified point mass, can be realized by staying
+put on a hit and moving one server directly to the request on a miss
+precisely when at every prefix
+\[
+             p'_r=0,\qquad p'_j\ge p_j\quad(j\ne r).
+\]
+In that case, with $W(p)=\sum_j p_jw_j$, the expected step cost is
+\[
+ A=\sum_{j\ne r}(p'_j-p_j)d(r,j)=2p_rw_r+W(p')-W(p).\tag{1}
+\]
+
+\key{Proof}
+On a hit the hole stays fixed. On a miss draw $j\ne r$ with probability
+$(p'_j-p_j)/p_r$ and move the server at $j$ to $r$. The numerators sum
+to $p_r$. If $p_r=0$ use any legal row for this unreachable miss.
+Induction on prefixes gives the stated law. Summing the movement costs
+gives (1). Conversely all new mass at $j\ne r$ must come from a miss.\done
+
+\newpage
+\head{2}{A potential from random suffixes}
+For now, assume all $w_i>0$. A work vector $V\in\R^3$ is \emph{admissible}
+if $V_j\le V_i+w_i$ for all $i,j$. With initial hole $a$, start at $V_a=0$
+and $V_j=w_a$ elsewhere. For a request $r$, update only coordinate $r$,
+\[
+ (T_rV)_r=\min_{j\ne r}(V_j+w_j),\qquad (T_rV)_j=V_j\quad(j\ne r).
+\]
+Admissibility holds initially and is preserved. Indeed $T_rV\ge V$ and
+the minimum enforces the new upper bounds on coordinate $r$. Also
+$T_r^2=T_r$. The offline meaning of these coordinates appears in §9.
+
+\claim{Lemma 4}{Constant drift.}
+Set $\diff_r H(V)=H(T_rV)-H(V)$ and
+$\dr H(V)=\sum_r\diff_r H(V)/w_r$. There exist a continuous monotone
+$H$ on $\R^3$, normalized by $H(0)=0$ and $H(V+c\mathbf1)=H(V)+c$,
+and a scalar $\lambda$ such that on admissible vectors
+\[
+ \dr H=\lambda,\qquad
+ \diff_j H(V)\le\diff_j H(T_rV)\quad(j\ne r).\tag{2}
+\]
+
+\key{Proof}
+Put $Z=\sum_r1/w_r$ and $P=I+\dr/Z$. Thus $P$ averages a single
+update with probabilities $1/(Zw_r)$. Let $f_0(V)=V_0$ and $f_n=P^nf_0$.
+Think of averaging the terminal coordinate after appending a random suffix
+of length $n$. The distribution is an analytical device. Inputs remain
+arbitrary fixed words.
+
+Each $f_n$ is monotone, commutes with constant shifts and is supermodular,
+meaning $f(U)+f(V)\le f(U\wedge V)+f(U\vee V)$ for coordinatewise meet
+and join. Indeed $T_r$ preserves meets, is monotone, takes a join to at
+least the join of the images, and commutes with shifts. These facts give
+the induction under composition and averaging. Monotonicity and shifts
+give a common Lipschitz constant of one in the supremum norm.
+
+Take a single free ultrafilter limit as $N\to\infty$ of
+\[
+ H_N(V)=\frac1N\sum_{n=0}^{N-1}\bigl(f_n(V)-f_n(0)\bigr).
+\]
+Every value lies in $[-\|V\|_\infty,\|V\|_\infty]$, so all pointwise
+limits exist and retain the stated properties. The drift is constant since
+\[
+ \dr H_N(V)-\dr H_N(0)=\frac ZN\bigl(f_N(V)-f_N(0)-V_0\bigr)\to0 .
+\]
+Finally $T_jV\wedge T_rV=V$ for $j\ne r$, and the join is at most
+$T_jT_rV$. Apply supermodularity and monotonicity to obtain (2).\done
+
+\newpage
+\head{3}{Turning drift into a policy}
+The averaging probabilities in §2 were chosen to make the drift
+equation a probability normalization. The second inequality in (2)
+enforces precisely the direction in which probability can move.
+
+\claim{Lemma 5}{Sufficiency.}
+Write $\wt=\sum_j w_j$. If $\lambda\ge v>0$ then a single online policy
+has ratio $1/v$ and additive constant $(1+2/v)\wt$.
+
+\key{Proof}
+For the work vector after each prefix set
+\[
+                 p_j(V)=\frac{\diff_jH(V)}{\lambda w_j}.\tag{3}
+\]
+These entries are nonnegative by monotonicity and sum to one by (2).
+Initially $T_jV=V$ for all $j\ne a$, so the law is concentrated at $a$.
+After a request $r$, idempotence gives $p_r(T_rV)=0$ and (2) gives
+$p_j(T_rV)\ge p_j(V)$ for all other $j$. Lemma 3 implements this plan.
+
+With offline hole $i$ give the policy the credit
+\[
+             C(V,i)=2(V_i-H(V))+w_i-\lambda W(p(V)).
+\]
+For any offline change $i\to j$ serving $r$, we have $j\ne r$ and
+$(T_rV)_j=V_j$. Substitution of (1) and (3) cancels both the increments of
+$H$ and the changes in $W$. Thus
+\[
+ \lambda A+C(T_rV,j)-C(V,i)=2(V_j-V_i)+w_j-w_i\le d(i,j).
+\]
+If $j=i$ the difference vanishes. Otherwise use admissibility. The
+normalization of $H$ and monotonicity give $\min_jV_j\le H(V)\le\max_j V_j$.
+Consequently initial credit is at most $\wt$, while at every step
+$H(V)\le V_i+w_i$ gives $C(V,i)\ge-(1+\lambda)\wt$. Summing over the
+word gives
+\[
+  \ev\,\mathrm{cost}_K\le \wt+(\opt+2\wt)/\lambda
+       \le \opt/v+(1+2/v)\wt .\tag{4}
+\]
+Lemma 2 justifies taking the optimum over all schedules.\done
+
+\claim{Lemma 6}{Boundary weights.}
+A common $v>0$ in Lemma 5 for positive weights yields the rightmost bound of (4) for nonnegative weights as well.
+
+\key{Proof}
+Approximate the weights by positive rational triples. The plans belong to a
+countable product of compact simplices, one for each finite word. Pass to a
+single subsequence converging at every prefix. Lemma 3's conditions are
+closed. For each finite trace both sides of the cost inequality are continuous
+in the weights and the finitely many relevant marginals. Pass to the limit
+before constructing the conditional moves. This avoids any continuity
+assumption on division by a vanishing miss probability.\done
+
+\newpage
+\head{4}{The drift comparison}
+It remains to prove $\lambda\ge\lst=1-1/e$ for positive weights.
+We can normalize the largest weight to one. Dividing weights and work
+coordinates by $b=\max_i w_i$ transports the potential to $H(bV)/b$,
+with the same drift.
+
+Call an admissible $V$ \emph{ready} if $V_k+w_k=V_i$ for some $k,i$.
+Necessarily $V_i=M=\max_j V_j$ and $k\ne i$. Every update on an
+admissible vector gives a ready vector, since the minimum defining the
+changed coordinate is attained at an unchanged one.
+
+\claim{Lemma 7}{Comparison principle.}
+It suffices to find a function $F$ on ready vectors with $F(V)\le M$
+and $\dr F(V)\ge\lst$.
+
+\key{Proof}
+The difference $D=H-F$ has a finite lower bound since
+$H(V)\ge\min_j V_j\ge M-\wt$. The ready set is nonempty and closed
+under updates. Write $\alpha=\inf D$ there. From
+$\dr D\le\lambda-\lst$ and $P=I+\dr/Z$ we obtain
+\[
+ D(V)\ge PD(V)+(\lst-\lambda)/Z\ge\alpha+(\lst-\lambda)/Z.
+\]
+Take the infimum again. The conclusion requires no continuity of $F$ or
+attainment of the infimum.\done
+
+\claim{Lemma 8}{Six intervals.}
+Use one chart $(k,j)$ for each ordered pair of distinct sites, with $i$
+the remaining site. On this chart write
+\[
+ V_k=M-w_k,\qquad V_j=M-t,\qquad V_i=M,\qquad 0\le t\le w_j.
+\]
+These charts cover the ready set. Set $E=e$, $c=E-1$, and seek
+$F=M-L_{kj}(t)/E$ with $L_{kj}\ge0$. The only compatibility conditions
+are $L_{kj}(0)=L_{ki}(0)$ and $L_{kj}(w_j)=L_{jk}(w_k)$, accounting
+for ties at the maximum and ties among coordinates with $V_l+w_l=M$.
+
+Write $L=L_{kj}(t)$ and $L_0=L_{kj}(0)$. Updating $i$ does nothing,
+while updating $j$ resets $t$ to zero. Updating $k$ raises the maximum
+by $\tau=\min(w_i,w_j-t)$. Reading the other two coordinates gives
+\[
+ L'=\begin{cases}
+  L_{ij}(t+w_i)&w_i\le w_j-t,\\
+  L_{ji}(w_j-t)&w_i>w_j-t .
+ \end{cases}
+\]
+The expressions agree at equality by compatibility. Multiplying the
+required drift by $E$ shows that the remaining condition is exactly
+\[
+ c\ \le\ \frac{L-L_0}{w_j}+\frac{E\tau+L-L'}{w_k}.\tag{5}
+\]
+
+\newpage
+\head{5}{The six comparison functions}
+Distinguish a largest site $\star$ of weight one, even in a tie. Denote
+the two other sites by their weights $x,y\in(0,1]$, treating the labels
+as distinct even if $x=y$. Every formula also applies with $x,y$
+interchanged. Write $S=x+y$, $u_+=\max(0,u)$, and put
+\[
+ q=\frac{cxy}{S}-\min(x,y),\qquad
+ g_{xy}(s)=\frac{x}{1+x}\left(\frac{cxs}{S}+\pos{s-\pos{x-y}}\right).
+\]
+The role of the heavy site determines the form of each chart. When the
+heavy site is the third label $i$, a linear function of $t$ suffices.
+When it is $k$, the smaller of $y$ and $x-t$ determines the next chart,
+so we introduce a bend at $t=\pos{x-y}$. When it is $j$, the light sites
+can alternate while its coordinate stays fixed. We leave one function
+$h_{xy}$ for this part of the evolution.
+
+\claim{Lemma 9}{Reduction to an alternating recurrence.}
+The following choices satisfy Lemma 8,
+\[
+ \begin{aligned}
+ L_{xy}(t)&=cx+cyt/S,\\
+ L_{\star x}(t)&=c+q+g_{xy}(t),\\
+ L_{y\star}(t)&=cy+h_{xy}(t),
+ \end{aligned}\tag{6}
+\]
+provided $h_{xy}$ is nonnegative on $[0,1]$, vanishes at zero, equals
+$(c+q)/(1+y)$ at one and satisfies
+\begin{align}
+ h_{xy}(t)&\le t &&(0\le t\le y),\tag{7}\\
+ h_{yx}(t+x)&\le x+(1+y)h_{xy}(t) &&(0\le t\le1-x),\tag{8}\\
+ c+q+g_{xy}(s)&\le (1+y)h_{xy}(1-s)+Es &&(0\le s\le x).\tag{9}
+\end{align}
+
+\key{Proof}
+Nonnegativity uses $c>1$ and $q\ge-1$. At zero the entries agree
+for fixed first label. The light-light tip is $c(x^2+xy+y^2)/S$.
+For the other tips use
+$g_{xy}(x)=x(cx^2/S+\min(x,y))/(1+x)$, giving
+$L_{\star x}(x)=cx+(c+q)/(1+x)=L_{x\star}(1)$.
+
+Rewrite (5) as $L'\le E\tau+L-cw_k+(L-L_0)w_k/w_j$.
+For $(x,y)$ the right side is $E(y-t)+ct$ and the left side is
+$cy+h_{xy}(y-t)$, giving (7). For $(y,\star)$ it reads
+$L'\le E\tau+(1+y)h_{xy}(t)$. The two possible successors give (8)
+when $t+x\le1$ and (9) with $s=1-t$ otherwise.
+
+For $(\star,x)$ the right side is
+$E\tau+q+cxt/S+\pos{t-\pos{x-y}}$. If $y\le x-t$ this equals
+$cy+cx(t+y)/S$. Otherwise it equals $cx+cy(x-t)/S$. Both values
+are exactly the corresponding $L'$ in (6).\done
+
+\newpage
+\head{6}{Controlling long alternations}
+For $t\ge0$ write $t=mS+z$ where $m$ is a nonnegative integer and
+$0\le z<S$. Put $D=(1+x)(1+y)$ and define
+\[
+ f_{xy}(t)=\frac{S+x^2}{S+xy}(D^m-1)+D^m\bigl(z+x\pos{z-y}\bigr).
+ \tag{10}
+\]
+This formula comes from trying for equality in (8). Two applications
+send $t$ to $t+S$ and the value $f$ to $S+x^2+Df$. On the first
+interval $[0,y]$ we can take $f(t)=t$. Those two facts suggest the
+geometric sum and the initial piecewise linear term in (10).
+The number of periods can be unbounded as both light weights go to zero.
+This is where a uniform estimate on growth matters.
+
+\claim{Lemma 10}{Endpoint adjustment.}
+To construct the functions in Lemma 9 it suffices to prove the single inequality
+\[
+ c+q+g_{xy}(s)\le(1+y)f_{xy}(1-s)+Es,\qquad 0\le s\le x .\tag{11}
+\]
+
+\key{Proof}
+The function $f$ is nonnegative and equals $t$ up to $y$. Directly
+\[
+                    f_{yx}(t+x)=x+(1+y)f_{xy}(t).
+\]
+To check this, if $z<y$ the new remainder is $z+x$ in period $m$.
+If $z\ge y$ it is $z-y$ in period $m+1$. Substitute these in (10)
+using $D-1=S+xy$. The two forms agree at the change of period.
+
+Take $h=f$ except at $1$, where we set $h_{xy}(1)=(c+q)/(1+y)$.
+By (11) with $s=0$ this can only lower the value. It preserves (7)
+and (8), since in (8) the argument on the right is strictly below one.
+Inequality (9) is now (11) for $s>0$ and an equality at zero.\done
+
+\claim{Lemma 11}{A rational lower estimate.}
+In (11) put $1-s=mS+z$. For $m=0,1,2$ keep (10) exactly. For all
+$m\ge3$ we may replace $D^m$ on its right by
+\[
+ E\frac{1+\ell}{3-\ell},\qquad
+ \ell=m\left(\frac{2x}{2+x}+\frac{2y}{2+y}\right)
+       =\frac{4m(S+xy)}{(2+x)(2+y)} .\tag{12}
+\]
+Indeed $0\le\ell\le mS\le1$. For $u\ge0$ we have
+$2u/(2+u)\le\log(1+u)$ by differentiation. Hence $\ell\le m\log D$.
+Applying the same inequality to $u=2(1-\ell)/(1+\ell)$ gives
+$1-\ell\le\log((3-\ell)/(1+\ell))$. Combine the bounds and use the
+positive coefficient of $D^m$ in (10).\done
+
+The estimate retains the factor $e$ even when $\ell$ is close to one.
+This lets us treat every long alternation with the same polynomial test.
+The short cases use their exact powers to avoid losing accuracy.
+
+\newpage
+\head{7}{A polynomial form of the endpoint test}
+We give the details of the finite certificate for (11) so it can be
+checked separately. Write $Z_0=\pos{z-y}$, $T=mS+s+z$ and use
+homogeneous expressions. In the application $T=1$. Keeping $T$ explicit
+lets us prove nonnegativity on cones by substituting sums of variables.
+
+\claim{Lemma 12}{Clearing denominators.}
+Introduce the following quantities,
+\[
+ \begin{aligned}
+ B&=(2T+x)(2T+y), &G&=4m(TS+xy),\\
+ P_0&=E(B+G), &Q_0&=3B-G,\\
+ D_0&=(T+x)(T+y), &M_0&=ST+x^2,\\
+ J&=T^2, &W_0&=zT+xZ_0,\qquad U=ST+xy .
+ \end{aligned}
+\]
+Use the row for the indicated $m$ to define a numerator $N$ and
+denominator $L$.
+\[
+\begin{array}{cll}
+\toprule
+ m & N & L\\
+\midrule
+0 & W_0 & J\\
+1 & M_0J+D_0W_0 & J^2\\
+2 & M_0(J+D_0)J+D_0^2W_0 & J^3\\
+\ge3 & M_0(P_0-Q_0)J+P_0W_0U & Q_0 UJ\\
+\bottomrule
+\end{array}
+\]
+For each $A$ among $x(T+x-s),\,y(T+x),\,yT+x(x-s)$ define
+\begin{align*}
+ \Phi(E)={}&(T+y)NS(T+x)\\
+   &+\big[(Es-cT)S(T+x)-cxy(T+x)-cx^2s+SA\big]L .
+\end{align*}
+Here $c=E-1$ varies with $E$. Nonnegativity of these three tests at
+$E=e$ suffices for (11).
+
+\key{Proof}
+At $T=1$, $N/L$ is (10) in the first three rows. The last row uses
+$P_0/Q_0$ in place of $D^m$ as in (12), giving a lower bound.
+All denominators are positive, in particular $Q_0=B(3-\ell)>0$.
+At $T=1$ the expression
+\[
+             (1+x)\min(x,y)-x\pos{s-\pos{x-y}}
+\]
+equals the first $A$ for $x\le y$, the second for $x>y$ and
+$s\le x-y$, and the third otherwise. Multiply the difference of the
+right and left sides of (11), with $f$ replaced by $N/L$, by
+$LS(1+x)$. The result is exactly $\Phi(e)$ for that choice of $A$.\done
+
+Requiring the test for all three choices avoids another subdivision at
+the bend of $g$. After clearing denominators the only remaining positive
+part is $Z_0$. It changes formula on the single plane $z=y$.
+
+\newpage
+\head{8}{An exact certificate on thirty regions}
+\claim{Lemma 13}{Coefficient certificate.}
+All three tests $\Phi(e)$ are nonnegative for $0\le s\le x$,
+$0\le z\le S$, $0\le x,y\le T$ and the indicated values of $m$.
+
+\key{Proof}
+The four rows of §7 have levels $0,1,2,3$. In the last put $m=3+d$
+with $d\ge0$. The polynomial $\Phi$ is affine in $E$.
+As $27182/10000\le e\le27183/10000$, it suffices to expand
+\[
+       n\Phi(1)-(n-10000)\Phi(0),\qquad n=27182,27183 .\tag{13}
+\]
+Use nonnegative variables $a,b,v,u$. Each entry gives $(x,y,s,z,Z_0)$.
+\[
+\begin{array}{ccl}
+\toprule
+\text{levels}&j&\text{substitution}\\
+\midrule
+0&0&(a+b+v,\ v+u+a,\ a+b,\ v+u,\ 0)\\
+0&1&(a+b+v,\ v+u,\ b,\ a+v+u,\ a)\\
+0&2&(a+b+v,\ u,\ a+b,\ a+v+u,\ a+v)\\
+1,2,3&0&(a+b,\ v+u,\ a,\ v,\ 0)\\
+1,2,3&1&(a+b+v,\ u,\ a+b,\ a+u,\ a)\\
+1,2,3&2&(a+b+v,\ u,\ a,\ a+b+u,\ a+b)\\
+\bottomrule
+\end{array}
+\]
+To see coverage take $j=0$ if $z\le y$. Otherwise at level zero take
+$j=1$ if $s+Z_0\le x$, and $2$ otherwise. At positive levels take
+$j=1$ if $Z_0\le s$, and $2$ otherwise. Inverting each row gives
+nonnegative parameters. For example in row $(0,0)$ they are
+$y-z,s-(y-z),x-s,z-(x-s)$, using $x,y\le s+z$.
+
+For subdivisions index $(a,b,v,u)$ by $0,1,2,3$. At node $ij(L,R)$
+take the child's tuple first. For the left child add coordinate $j$ to $i$,
+and for the right child add $i$ to $j$. The two images cover the two
+orders of those coordinates. A dot returns the original tuple. Set $A_1=12(12(\cdot,\cdot),\cdot)$ and
+$A_2=13(A_1,\cdot)$. The only nontrivial trees, indexed by level and $j$, are
+\[
+\begin{aligned}
+(0,0)&:\ 12(A_2,\cdot) & (0,1)&:\ 12(03(\cdot,A_2),03(\cdot,\cdot))\\
+(0,2)&:\ 23(\cdot,03(\cdot,13(\cdot,\cdot))) &
+(1,0)&:\ 12(13(01(\cdot,\cdot),\cdot),\cdot)\\
+(1,1)&:\ 23(12(\cdot,\cdot),\cdot).
+\end{aligned}
+\]
+The levels have respectively $5+7+4$, $4+3+1$, $3$ and $3$ leaves.
+At every leaf, for each $A$ and $n$, expand (13) by integer polynomial
+addition and convolution. All coefficients are nonnegative. This last
+finite calculation comprises $30\cdot3\cdot2=180$ checks. The supplied
+Lean proof checks both the expansion and the coverage.\done
+
+\newpage
+\head{9}{Why the drift is necessary}
+\key{Upper bound of Theorem 1}
+Lemmas 11--13 give (11), hence Lemmas 9--10
+supply the six compatible functions. Lemmas 7--8 give $\lambda\ge\lst$.
+Use this estimate for the potential of Lemma 4, take $v=\lst$ in Lemma 5 and pass to the boundary
+by Lemma 6. This proves the claimed guarantee. We next show that on
+positive stars the reciprocal drift is also a lower bound.
+
+\claim{Lemma 14}{Necessity.}
+If a randomized strategy has competitive ratio $R\ge0$ on positive
+weights, then $R\lambda\ge1$ for every potential of Lemma 4.
+
+\key{Proof}
+First obtain an offline upper bound. Use any distinct reference pair with
+hole $a$. Set $b_k(V)=2V_k+w_k-w_a$. Initially this equals $d(a,k)$.
+For each request $r$ and terminal hole $k$ choose $j\ne r$ with
+\[
+                 b_j(V)+d(j,k)=b_k(T_rV).
+\]
+Take $j=k$ if $k\ne r$, and a minimizing index of the update otherwise.
+Induction gives a serving trace of cost $b_k(V)$ including an optional
+final move to $k$. Indeed the preceding trace's optional move to $j$
+can serve the current request. Taking $k=a$ and omitting the final move
+gives $\opt\le2V_a\le 2(H(V)+\wt)$ by admissibility. Changing the reference
+start adds at most a fixed distance by the triangle inequality.
+
+Allow both servers to move, private memory and arbitrary coincidences.
+At a prefix let $m_r$ be the probability that neither server is at $r$.
+Then $\sum_rm_r\ge1$. With current labeled positions $X,Y$ put
+$U=2\wt-\ev(w_X+w_Y)\ge0$. On serving $r$ the expected cost is at least
+$2m_rw_r+U'-U$. Indeed a move $i\to j$ with $i\ne j$ costs
+$w_i-w_j+2w_j$, and each miss requires at least one arrival at $r$.
+This step uses only the joint laws of consecutive pairs of positions.
+In particular there is no assumption of independence between the two
+servers or between decisions at different times.
+
+Suppose $R\lambda<1$ and set $\eta=(1-R\lambda)/Z$. At each prefix
+some $r$ satisfies $m_rw_r-R\diff_rH(V)\ge\eta$, by averaging with weights
+$1/(Zw_r)$. Select such an $r$ repeatedly. These choices use only the
+policy's laws on fixed prefixes, so the entire word can be chosen before
+any draw. After $n$ steps the expected cost is at least
+\[
+  2n\eta + 2R\big(H(V_n)-H(V_0)\big)+U_n-U_0 ,
+\]
+where subscripts denote times. Subtract $R$ times the offline upper bound.
+The excess grows at least as $2n\eta$ minus a constant, contradicting
+competitiveness.\done
+
+\newpage
+\head{10}{Sharpness on isosceles triangles}
+We recover the limiting obstruction in [1] using only the balance equation.
+Take $w=(1,1,n)$ for a positive integer $n$, giving distances $2,n+1,n+1$.
+The two close sites can exchange roles many times before a request at
+the third site becomes decisive.
+
+\claim{Lemma 15}{Isosceles identity.}
+For these weights every potential from Lemma 4 satisfies
+\[
+       (1-\lambda)\big[2(n+1)(1+1/n)^n+1\big]=2n+1 .\tag{14}
+\]
+
+\key{Proof}
+Average $H$ with its transpose in the first two coordinates. The balance
+equation is unchanged with the same $\lambda$, so write $H$ for the
+symmetric function. Put
+\[
+ b=H(0,1,1),\qquad f_m=H\big(m,\min(m+1,n),0\big)
+       \quad(0\le m\le n).
+\]
+At $(0,1,1)$ only the first update changes the state, giving $(2,1,1)$.
+By symmetry and translation $f_0=b+\lambda-1$. At $(m,m+1,0)$
+for $m<n$, the three updated values of $H$ are respectively
+$f_{m+1}$, $f_m$ and $b+m$. Thus
+\[
+          f_{m+1}=f_m+\lambda+(f_m-b-m)/n.
+\]
+The solution, immediately checked by induction, is
+\[
+ f_m=b+m-(1-\lambda)\big[(n+1)(1+1/n)^m-n\big].
+\]
+At $(0,0,1)$ the first two updates each give value $b$, while the
+third leaves the state fixed. Hence $H(0,0,1)=b-\lambda/2$.
+At $(n,n,0)$ only the third update changes the state, to
+$(n,n,n+1)$. It follows that $f_n=b-\lambda/2+n(1-\lambda)$.
+Equating the two expressions for $f_n$ gives (14).\done
+
+\key{Lower bound of Theorem 1}
+If $1\le R<\Rstar$ worked for every $n$, Lemma 14 and (14) would imply
+\[
+ R(2n+1)\le(R-1)\big[2(n+1)(1+1/n)^n+1\big]
+       \le (R-1)\big[2(n+1)e+1\big].
+\]
+This fails for large $n$ because $R>(R-1)e$. For example, the formal
+proof takes any integer
+\[
+          n>\frac{(R-1)(2e+1)+1}{2\big(R-(R-1)e\big)} .
+\]
+The same $n$ works for every starting pair. This proves sharpness over
+the family without requiring a single extremal triangle.\done
+
+\newpage
+\head{11}{Verification and scope}
+\key{Formal statements}
+The accompanying Lean development uses exactly three labeled sites and
+real distances. Its public results are in the namespace \texttt{TwoServer}.
+The detailed claim map and reproduction instructions are in
+\texttt{RESEARCH.md}.
+
+\begin{itemize}
+\item \texttt{threePoint} supplies the strategy in Theorem 1 for each
+metric and starting hole. A strategy is a stochastic kernel on holes given
+the request prefix, current request and old hole. Expected travel is a
+finite recursive sum. The same kernel and constant work against every
+labeled serving schedule. The theorem also permits zero distances
+between distinct sites.
+\item \texttt{noSmaller} rules out smaller ratios in that model.
+\texttt{noSmallerGeneral} also rules them out for general movements.
+For each prefix and proposed next request, the latter model records the
+joint law of the two labeled positions before and after service.
+The marginals must agree at each prefix. Any strategy with hidden state
+induces such laws, and step costs depend only on these laws.
+\item \texttt{speedFloor} proves the comparison with $1-1/e$.
+\texttt{Poly.certified} verifies the polynomial calculation in §8.
+The verifier represents polynomials as nested integer coefficient lists,
+proves that evaluation respects the arithmetic, and reduces the finite
+checks inside Lean's kernel.
+\end{itemize}
+
+\key{Limitations}
+The averaging limit defines real probabilities and proves existence.
+Computing an efficient policy with rigorous error bounds for a general
+real metric remains a separate question. The proof uses three sites
+essentially in the interval description. It gives no guarantee against
+an adversary observing the random positions.
+
+\medskip
+\key{References}
+{\small
+\par\hangindent=1.8em [1]\enspace A. R. Karlin, M. S. Manasse, L. A. McGeoch and S. Owicki.
+\href{https://courses.csail.mit.edu/6.895/fall03/handouts/papers/karlin.pdf}{Competitive randomized algorithms for non-uniform problems}.
+SODA, 1990, §4. Journal version, \emph{Algorithmica} 11 (1994), 542--571.
+
+\par\hangindent=1.8em [2]\enspace C. Lund and N. Reingold.
+\href{https://dblp.org/rec/conf/soda/LundR94}{Linear programs for randomized on-line algorithms}.
+SODA, 1994, 382--391.
+
+\par\hangindent=1.8em [3]\enspace W. Bein, K. Iwama and J. Kawahara.
+\href{https://doi.org/10.3390/a1010030}{Randomized competitive analysis for two server problems}.
+\emph{Algorithms} 1 (2008), 30--42.
+
+\par\hangindent=1.8em [4]\enspace M. S. Manasse, L. A. McGeoch and D. D. Sleator.
+\href{https://www.cs.cmu.edu/afs/cs.cmu.edu/user/sleator/www/papers/server-problems.pdf}{Competitive algorithms for server problems}.
+\emph{Journal of Algorithms} 11 (1990), 208--230.
+
+\par\hangindent=1.8em [5]\enspace W. Bein, L. L. Larmore and R. Reischuk.
+\href{https://arxiv.org/abs/cs/0701142}{Knowledge state algorithms: Randomization with limited information}.
+arXiv:cs/0701142, 2007.\par}
+\end{document}
