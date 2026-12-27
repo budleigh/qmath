@@ -42,13 +42,13 @@ The sharp randomized two-server\\ratio on three points\par}
 \key{Abstract}
 We prove the conjecture of Bein, Iwama and Kawahara. Two servers on
 any three-point metric admit a randomized online strategy with competitive
-ratio $e/(e-1)$ against oblivious inputs. The constant is sharp uniformly
-over metrics. We obtain the strategy from increments of a work function
-averaged over random future requests. For positive star weights the optimal ratio is
-the reciprocal of a scalar drift. To bound the drift we construct a comparison function
-on six intervals, reduce arbitrarily many alternating updates to a single
-inequality, and certify the remaining polynomials by exact arithmetic.
-The proof is formalized in Lean.
+ratio $e/(e-1)$ against oblivious inputs. This is sharp uniformly over
+metrics. For positive star weights the optimal ratio is the reciprocal of a
+drift that we bound by comparison on six intervals and exact polynomial
+certificates. A four-request pattern gives geometric error bounds for
+the hole marginals, including on line metrics. For rational
+distances these bounds yield an exact sampler. We formalize the proof
+in Lean.
 
 \vspace{5pt}
 \key{The question}
@@ -80,10 +80,10 @@ triangles where the slack tends to zero. Our use of work coordinates and distrib
 builds on [3, §3] and the knowledge state perspective [5].
 
 \key{Contribution}
-The upper bound is the central result. Our comparison works at all aspect
-ratios and allows collinear triples. We also recover sharpness from the
-same drift calculation. The strategy is an existence result with no bound
-on memory or time per request.
+The same drift yields the uniform upper bound and its sharpness. We first
+construct the strategy by a limit. Sections 11--13 show how to evaluate it.
+For rational distances the sampler terminates almost surely on each
+request. We give no worst-case bound on time or memory.
 
 \newpage
 \head{1}{Configurations and motion}
@@ -525,8 +525,8 @@ For each request $r$ and terminal hole $k$ choose $j\ne r$ with
 \]
 Take $j=k$ if $k\ne r$, and a minimizing index of the update otherwise.
 Induction gives a serving trace of cost $b_k(V)$ including an optional
-final move to $k$. Indeed the preceding trace's optional move to $j$
-can serve the current request. Taking $k=a$ and omitting the final move
+final move to $k$. The preceding trace's move to $j$ serves the new
+request since $j\ne r$. We charge that move once. Taking $k=a$ and omitting the final move
 gives $\opt\le2V_a\le 2(H(V)+\wt)$ by admissibility. Changing the reference
 start adds at most a fixed distance by the triangle inequality.
 
@@ -542,9 +542,9 @@ servers or between decisions at different times.
 
 Suppose $R\lambda<1$ and set $\eta=(1-R\lambda)/Z$. At each prefix
 some $r$ satisfies $m_rw_r-R\diff_rH(V)\ge\eta$, by averaging with weights
-$1/(Zw_r)$. Select such an $r$ repeatedly. These choices use only the
-policy's laws on fixed prefixes, so the entire word can be chosen before
-any draw. After $n$ steps the expected cost is at least
+$1/(Zw_r)$. The fixed prefix determines all three $m_r$ before we
+select $r$, even with private memory. Repeating the selection fixes
+the entire word before any draw. After $n$ steps the expected cost is at least
 \[
   2n\eta + 2R\big(H(V_n)-H(V_0)\big)+U_n-U_0 ,
 \]
@@ -605,39 +605,200 @@ The same $n$ works for every starting pair. This proves sharpness over
 the family without requiring a single extremal triangle.\done
 
 \newpage
-\head{11}{Verification and scope}
+\head{11}{The optimal ratio on a fixed metric}
+\claim{Corollary 16}{Fixed positive weights.}
+For any starting pair and any potential of Lemma 4, the achievable
+ratios $R\ge0$ are exactly those with $R\lambda\ge1$. In particular,
+$1/\lambda$ is attained. Indeed Lemma 14 gives necessity, and Lemma 5
+with $v=\lambda\ge\lst>0$ gives sufficiency. Thus all such potentials
+have the same drift.\done
+
+To use (3) we need differences of $H$. We can evaluate them by
+finite averages. Choose a permutation $(c,a,b)$ of $(0,1,2)$ with
+$0\le w_c\le w_a\le w_b$. Distinct sites have positive distance, so
+$w_a>0$. Set
+\[
+ Y=1/w_a+1/w_b,\quad \beta=\frac{1/w_b}{Y},\quad
+ \alpha=\frac{1}{1+w_cY},\quad \rho=1-(\alpha\beta)^2.
+\]
+One \emph{epoch} first updates $c$ with probability $\alpha$, then
+independently updates $b$ with probability $\beta$ or $a$ otherwise.
+Epochs are independent and used only for averaging. Write $A$ for the
+resulting operator on functions and $G_n=A^{2n}f_0$ with $f_0(V)=V_0$.
+
+With $w_a,w_b$ fixed and $w_c\downarrow0$, nearly every update
+in §2 is at $c$. For $w_c>0$ stop at the first update away from $c$.
+It is at $b$ with probability $\beta$. By idempotence, all preceding
+updates at $c$ collapse to one, present with probability $\alpha$.
+This grouped update still makes sense at $w_c=0$.
+
+\claim{Lemma 17}{Geometric error.}
+For positive legs and any admissible $U,V$,
+\[
+ \big|G_n(U)-G_n(V)-\big(H(U)-H(V)\big)\big|
+ \le E_n,\qquad E_n=2\wt\rho^n .\tag{15}
+\]
+
+\key{Proof}
+Write $Cf=f\circ T_c$ and $Qf=\beta f\circ T_b+(1-\beta)f\circ T_a$.
+Then $A=(\alpha C+(1-\alpha)I)Q$. From (2),
+\[
+ QH=H+\lambda/Y+(H-CH)/(w_cY),\qquad CQH=CH+\lambda/Y
+\]
+since $C^2=C$. Using $(1-\alpha)/(w_cY)=\alpha$ gives
+$AH=H+\lambda/Y$. The drift cancels when comparing two inputs.
+
+Use the same updates on both inputs. The word $c,b,c,b$ sends any
+admissible $V$ to a vector with coordinate $V_a$ at $a$ and $V_a+w_a$
+elsewhere. Indeed the first two updates bring both changed coordinates
+to at least $V_a$. Since $w_b\ge w_a$, the second $c$ update reaches
+$V_a+w_a$, as does the final $b$ update. The two vectors now differ
+by a common shift. Every subsequent update preserves that shift.
+
+The error in (15) is the expected difference of $f_0-H$ at the two
+terminal vectors, in absolute value. This difference vanishes after
+the word occurs and is always at most $2\wt$ in magnitude by
+admissibility. Each disjoint pair of epochs realizes this word with
+probability $(\alpha\beta)^2$. Missing it in all $n$ pairs has probability
+$\rho^n$.\done
+
+Taking the second input to be zero identifies $H(U)$ on admissible
+vectors as the ordinary limit of $G_n(U)-G_n(0)$.
+
+\newpage
+\head{12}{Evaluating the policy, including on a line}
+Write $V^i$ for the initial vector with hole $i$. At a prefix let $V$
+be the corresponding work vector. For $j=a,b$ form the estimates
+\[
+ g_{j,n}(V)=\frac{G_n(T_jV)-G_n(V)}{w_j},\qquad
+ D_n=\max\big\{\tfrac12,g_{a,n}(V^a)\big\}.
+\]
+Estimate the hole law by
+\[
+ \widehat p_j=g_{j,n}(V)/D_n\quad(j=a,b),\qquad
+ \widehat p_c=1-\widehat p_a-\widehat p_b .
+\]
+The same normalization is used at every prefix, regardless of the
+starting pair. An estimate can have a negative entry at small depths.
+
+\claim{Theorem 18}{Uniform error over all prefixes.}
+For every starting pair there is a single policy satisfying the rightmost
+bound in (4) with $v=\lst$ whose hole marginals obey
+\[
+ |\widehat p_j-p_j|\le r_n,\qquad
+ r_n=\frac{8E_n}{w_a}=\frac{16\wt}{w_a}\rho^n
+ \quad(j=c,a,b).\tag{16}
+\]
+For positive legs the policy is optimal. The estimate $1/D_n$ of its
+competitive ratio $1/\lambda$ has error at most $4E_n/w_a$.
+
+\key{Proof}
+First suppose $w_c>0$ and take the policy (3). Lemma 17 applied
+to $T_jV,V$ gives
+\[
+ |g_{j,n}(V)-\lambda p_j|\le E_n/w_j\le E_n/w_a \quad(j=a,b).
+\]
+At $V^a$ the law puts unit mass at $a$. Since $\lambda\ge\lst>1/2$,
+taking the maximum with $1/2$ cannot increase the error. Thus
+$|D_n-\lambda|\le E_n/w_a$. Both denominators are at least $1/2$,
+giving the reciprocal estimate. For $j=a,b$,
+\[
+ |\widehat p_j-p_j|\le
+ \frac{|g_{j,n}(V)-\lambda p_j|+p_j|D_n-\lambda|}{D_n}
+ \le 4E_n/w_a .
+\]
+Summing these errors bounds the residual at $c$.
+
+Now add the same positive number to each weight and let it decrease
+to zero. Take a single subsequence of plans as in Lemma 6. At each fixed
+depth and prefix, the work updates, finite averages, estimates and radius
+are continuous in the weights here. Only $w_a,w_b$ are inverted, and
+$D_n\ge1/2$. Thus (16) passes to the same limit as the cost inequality,
+simultaneously for all depths and prefixes. Even at $w_c=0$ we have
+$\alpha=1$ and $0<\beta<1$, so $r_n\to0$.\done
+
+\key{Example}
+The 3--4--5 triangle has weights $(1,2,3)$. Here $\alpha=6/11$,
+$\beta=2/5$, and the marginal error bound is $48(1-(12/55)^2)^n$.
+The optimal ratio lies within half this radius of $1/D_n$. On the line
+with weights $(0,1,1)$ the marginal error bound is $32(3/4)^n$.
+Neither computation divides by the smallest leg.
+
+\newpage
+\head{13}{Exact sampling from finite bounds}
+For rational distances, the estimates and error bounds in (16) use
+only rational arithmetic. Sampling from a rounded estimate could introduce
+errors at every step. Instead, refine the bounds until the move is certain.
+
+\key{Conditional probabilities}
+Intersect $[\widehat p_j-r_n,\widehat p_j+r_n]$ with $[0,1]$ to obtain
+$[l_j,u_j]$. Use primes for the bounds after appending request $r$.
+On a hit stay put. On a miss let $j,k$ be the two sites other than $r$.
+When $l_r>0$, the probability $\theta$ of choosing new hole $j$ satisfies
+\[
+ L_n=\max\left\{0,\frac{l'_j-u_j}{u_r}\right\}
+ \ \le\ \theta=\frac{p'_j-p_j}{p_r}
+ \ \le\ \min\left\{1,\frac{u'_j-l_j}{l_r}\right\}=U_n .\tag{17}
+\]
+Indeed the probability of a move to $j$ before conditioning is the
+nonnegative gain $p'_j-p_j$ by Lemma 3. Dividing by the bounds on
+$p_r$ gives (17). If $p_r>0$, eventually $l_r>0$ and both endpoints
+converge to $\theta$. A miss with $p_r=0$ is unreachable.
+
+\claim{Theorem 19}{Sampling a move.}
+With a fresh uniform draw on each miss, the following rule realizes the
+policy of Theorem 18 and terminates almost surely on every finite input.
+
+\begin{enumerate}
+\item On a miss use depths $n=1,2,4,8,\ldots$. At each depth read
+enough new bits to know the first $n$ bits of the \emph{same} uniform
+draw $u\in[0,1)$. Write $m=\lfloor2^nu\rfloor$.
+\item Compute the bounds at depth $n$. If $l_r=0$, refine. Otherwise
+choose $j$ if $(m+1)/2^n<L_n$, choose $k$ if $m/2^n>U_n$, and refine
+in all other cases. Move the server at the chosen site to $r$.
+\end{enumerate}
+
+\key{Proof}
+The dyadic cell contains $u$. The first comparison can succeed only
+if $u<\theta$ and the second only if $u>\theta$. Conversely, for either
+strict inequality the corresponding test eventually succeeds because
+the cell shrinks to $u$ and the probability interval to $\theta$.
+The two decision sets have lengths $\theta$ and $1-\theta$. The possible
+tie has measure zero. This realizes the conditional row of Lemma 3.
+Induction on the finite input gives the same expected travel.\done
+
+\key{Cost of evaluation}
+The rate in (16) depends on the triangle. A small $w_a/w_b$ can make
+$\rho$ close to one, and a rare miss may require narrow bounds before
+division is possible. No uniform running time is claimed.
+
+\newpage
+\head{14}{Verification and scope}
 \key{Formal statements}
-The accompanying Lean development uses exactly three labeled sites and
-real distances. Its public results are in the namespace \texttt{TwoServer}.
-The detailed claim map and reproduction instructions are in
-\texttt{RESEARCH.md}.
+The Lean declarations below are in \texttt{TwoServer}. See
+\texttt{RESEARCH.md} for the claim map and reproduction instructions.
 
 \begin{itemize}
-\item \texttt{threePoint} supplies the strategy in Theorem 1 for each
-metric and starting hole. A strategy is a stochastic kernel on holes given
-the request prefix, current request and old hole. Expected travel is a
-finite recursive sum. The same kernel and constant work against every
-labeled serving schedule. The theorem also permits zero distances
-between distinct sites.
-\item \texttt{noSmaller} rules out smaller ratios in that model.
-\texttt{noSmallerGeneral} also rules them out for general movements.
-For each prefix and proposed next request, the latter model records the
-joint law of the two labeled positions before and after service.
-The marginals must agree at each prefix. Any strategy with hidden state
-induces such laws, and step costs depend only on these laws.
+\item \texttt{threePoint} fixes a causal kernel and a constant before all
+labeled schedules. Expected travel is a finite recursive sum. This
+bound even permits zero distances between distinct sites.
+\item \texttt{noSmaller} gives sharpness. \texttt{noSmallerGeneral} allows
+hidden state, proactive moves and coincident servers. Joint laws at
+successive service times determine expected direct travel, a lower
+bound when detours are allowed.
 \item \texttt{speedFloor} proves the comparison with $1-1/e$.
-\texttt{Poly.certified} verifies the polynomial calculation in §8.
-The verifier represents polynomials as nested integer coefficient lists,
-proves that evaluation respects the arithmetic, and reduces the finite
-checks inside Lean's kernel.
+\texttt{Poly.certified} verifies coverage and polynomial signs in §8
+by integer coefficient lists evaluated in Lean's kernel.
+\item \texttt{leastRatio} proves fixed-metric optimality for positive legs.
+\texttt{numericalStrategy} links the error bounds to the competitive
+kernel. \texttt{Labels.sampling\_volume} verifies both move probabilities
+and the null event of indecision on a supported miss.
 \end{itemize}
 
 \key{Limitations}
-The averaging limit defines real probabilities and proves existence.
-Computing an efficient policy with rigorous error bounds for a general
-real metric remains a separate question. The proof uses three sites
-essentially in the interval description. It gives no guarantee against
-an adversary observing the random positions.
+The implementation in \texttt{code/marginals.py} and its random bit
+source are outside the Lean proof. The six-chart comparison in §4
+uses three sites. The guarantee assumes oblivious inputs.
 
 \medskip
 \key{References}

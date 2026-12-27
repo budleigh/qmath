@@ -123,6 +123,24 @@ def Competitive (δ : Site → Site → ℝ) (R : ℝ) (i : Site) : Prop :=
     ∀ x y, PairAt i x y → ∀ s : Schedule, Covers s →
       expectedTravel K δ [] i (s.map Prod.fst) ≤ R * travel δ x y s + B
 
+theorem Online.Valid.legal {i : Site} {p : Online.Plan} (hp : Online.Valid p i) :
+    Legal (Online.kernel p) :=
+  ⟨hp.kernel_nonneg, hp.kernel_total, hp.kernel_serve, Online.kernel_hit p⟩
+
+/-- Transfer a bound for a specified plan, keeping its kernel unchanged. -/
+theorem Online.Valid.travel_bound {i : Site} {p : Online.Plan} (hp : Online.Valid p i)
+    {w : Work} (hδ : Metric3 δ) (hd : δ = Online.d w) {R B : ℝ} (hR : 0 ≤ R)
+    (bound : ∀ tr, Serves tr → Online.cost p w [] (tr.map Prod.fst) ≤
+      R * Online.offline w i tr + B) :
+    ∀ x y, PairAt i x y → ∀ s : Schedule, Covers s →
+      expectedTravel (Online.kernel p) δ [] i (s.map Prod.fst) ≤ R * travel δ x y s + B := by
+  intro x y pair s ok
+  obtain ⟨tr, served, eq, hle⟩ := dominate hδ hd s ok i x y x y pair
+  rw [hδ.self, hδ.self, zero_add, zero_add] at hle
+  rw [← eq, hd, expectedTravel_kernel, hp.expected_eq_cost]
+  rw [hd] at hle
+  exact (bound tr served).trans (add_le_add_left (mul_le_mul_of_nonneg_left hle hR) _)
+
 /-- One causal randomized policy and one additive constant per initial
 configuration, simultaneously against every labeled offline schedule. -/
 theorem metric_of_star
@@ -134,14 +152,9 @@ theorem metric_of_star
   obtain ⟨B, p, hp, cost⟩ := stars w hw i
   have hR : 0 ≤ Real.exp 1 / (Real.exp 1 - 1) :=
     div_nonneg (Real.exp_pos _).le (sub_nonneg.mpr (Real.one_le_exp zero_le_one))
-  refine ⟨Online.kernel p, max 0 B, ⟨hp.kernel_nonneg, hp.kernel_total, hp.kernel_serve,
-    Online.kernel_hit p⟩, le_max_left _ _, ?_⟩
+  refine ⟨Online.kernel p, max 0 B, hp.legal, le_max_left _ _, ?_⟩
   intro x y pair s ok
-  obtain ⟨tr, served, eq, hle⟩ := dominate hδ hd s ok i x y x y pair
-  rw [hδ.self, hδ.self, zero_add, zero_add] at hle
-  rw [← eq, hd, expectedTravel_kernel, hp.expected_eq_cost]
-  rw [hd] at hle
-  exact (cost tr served).trans
-    (add_le_add (mul_le_mul_of_nonneg_left hle hR) (le_max_right _ _))
+  exact (hp.travel_bound hδ hd hR cost x y pair s ok).trans
+    (add_le_add_right (le_max_right _ _) _)
 
 end TwoServer

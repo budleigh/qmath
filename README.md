@@ -23,9 +23,10 @@ Lean are finite-dimensional. The paper identifies the additional arguments
 for unbounded operators and operator sharpness.
 
 **002** resolves the [Bein–Iwama–Kawahara conjecture](https://www.mdpi.com/1999-4893/1/1/30).
-The proof covers arbitrary real distances, including line metrics. It is
-an existence theorem. The paper has completed local verification and
-awaits external release.
+The proof covers arbitrary real distances, including line metrics.
+For rational distances the [online sampler](papers/002-two-servers/README.md#run-the-policy)
+uses exact arithmetic to choose a move. Lean verifies the mathematical
+sampling rule. External release is pending.
 
 ## Active project
 

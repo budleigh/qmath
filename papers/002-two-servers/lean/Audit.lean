@@ -26,6 +26,13 @@ import all Proofs.Cones
 import all Proofs.Certificate
 import all Proofs.Finish
 import all Proofs.Result
+import all Proofs.Optimal
+import all Proofs.Coupling
+import all Proofs.Marginals
+import all Proofs.EpochLimit
+import all Proofs.Strategy
+import all Proofs.Miss
+import all Proofs.Sampling
 
 open Lean
 
@@ -91,6 +98,32 @@ public meta def publicationClaims : List Name := [
   ``TwoServer.Online.extend,
   ``TwoServer.fromSpeed,
   ``TwoServer.starUpper,
+  ``TwoServer.exists_covering_schedule,
+  ``TwoServer.motion_nonempty,
+  ``TwoServer.Online.Valid.legal,
+  ``TwoServer.Online.Valid.travel_bound,
+  ``TwoServer.Potential.policy_bound,
+  ``TwoServer.competitive_iff_speed,
+  ``TwoServer.leastRatio,
+  ``TwoServer.sorted_labels,
+  ``TwoServer.Labels.rate_bounds,
+  ``TwoServer.Labels.tick_balance,
+  ``TwoServer.Labels.synchronize,
+  ``TwoServer.Labels.difference_bound,
+  ``TwoServer.Labels.scale_bound,
+  ``TwoServer.Labels.ratio_bound,
+  ``TwoServer.Labels.certify_policy,
+  ``TwoServer.Labels.radius_zero,
+  ``TwoServer.Labels.extend_certificate,
+  ``TwoServer.Labels.certified_plan,
+  ``TwoServer.numericalStrategy,
+  ``TwoServer.Labels.marginal_bounds,
+  ``TwoServer.Labels.miss_bounds,
+  ``TwoServer.Labels.marginal_bounds_tendsto,
+  ``TwoServer.Labels.miss_bounds_tendsto,
+  ``TwoServer.Labels.kernel_pair,
+  ``TwoServer.Labels.sampling_iff,
+  ``TwoServer.Labels.sampling_volume,
   ``TwoServer.telescope,
   ``TwoServer.Triangle345.startsAt,
   ``TwoServer.Triangle345.valid,

@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parent
 TITLE = "The sharp randomized two-server ratio on three points"
 CHAPTERS = ["The problem", "Model", "Potential", "Online policy", "Comparison",
             "Construction", "Terminal inequality", "Polynomials",
-            "Certificate", "Necessity", "Sharpness", "Verification"]
+            "Certificate", "Necessity", "Sharpness", "Fixed metrics",
+            "Error bounds", "Sampling", "Verification"]
 
 
 def furniture(width, height, number, label):

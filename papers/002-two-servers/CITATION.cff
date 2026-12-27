@@ -14,7 +14,7 @@ keywords:
   - randomized algorithms
   - Lean 4
 abstract: >-
-  For two servers on any three-point metric, we prove the conjectured competitive ratio e/(e-1) against oblivious requests. Averaging work coordinates over random suffixes yields an online policy. On positive star weights the reciprocal of its optimal competitive ratio is a scalar drift. A comparison on six intervals and exact integer polynomial certificates give a uniform lower bound on that drift. An isosceles family proves sharpness. The Lean 4 proofs cover arbitrary real distances, including the collinear boundary, and the lower bound allows proactive motion and hidden state.
+  For two servers on any three-point metric, we prove the sharp uniform competitive ratio e/(e-1) against oblivious inputs. With positive star weights the optimum for each metric is the reciprocal of a scalar drift. Comparison on six intervals and exact integer polynomial certificates give a uniform lower bound on the drift. A four-request pattern yields geometric error bounds for hole marginals, including on line metrics. For rational distances, refining these bounds gives an exact online sampler that terminates almost surely. The Lean 4 development verifies the competitive bounds, the probability enclosures and the sampling rule for a uniform draw.
 preferred-citation:
   type: article
   title: "The sharp randomized two-server ratio on three points"

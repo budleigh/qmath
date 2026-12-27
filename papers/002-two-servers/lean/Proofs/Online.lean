@@ -185,7 +185,7 @@ private theorem approx_pos (w : Weight) (hw : ∀ j, 0 ≤ w j) :
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hu
     (fun n => (hqlo n j).le) (fun n => (hqhi n j).le)
 
-private theorem plan_subseq {i : Site} (P : ℕ → Plan) (hv : ∀ n, Valid (P n) i) :
+theorem plan_subseq {i : Site} (P : ℕ → Plan) (hv : ∀ n, Valid (P n) i) :
     ∃ p : Plan, ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (P ∘ φ) atTop (𝓝 p) := by
   have hc : IsCompact {p : Plan | ∀ h j, p h j ∈ Set.Icc (0 : ℝ) 1} :=
     isCompact_pi_infinite (fun _ => isCompact_pi_infinite (fun _ => isCompact_Icc))
@@ -198,7 +198,7 @@ private theorem plan_subseq {i : Site} (P : ℕ → Plan) (hv : ∀ n, Valid (P 
 
 variable {P : ℕ → Plan} {p : Plan} {W : ℕ → Weight} {w : Weight}
 
-private theorem valid_limit {i : Site} (hp : Tendsto P atTop (𝓝 p))
+theorem valid_limit {i : Site} (hp : Tendsto P atTop (𝓝 p))
     (hv : ∀ n, Valid (P n) i) : Valid p i := by
   have hl (h : List Site) (j : Site) :
       Tendsto (fun n => P n h j) atTop (𝓝 (p h j)) :=
@@ -227,7 +227,7 @@ private theorem distance_limit (hw : Tendsto W atTop (𝓝 w)) (i j : Site) :
   · simp only [d, ite_eq_right eq]
     exact (tendsto_pi_nhds.mp hw i).add (tendsto_pi_nhds.mp hw j)
 
-private theorem offline_limit (hw : Tendsto W atTop (𝓝 w)) (i : Site) (tr : Trace) :
+theorem offline_limit (hw : Tendsto W atTop (𝓝 w)) (i : Site) (tr : Trace) :
     Tendsto (fun n => offline (W n) i tr) atTop (𝓝 (offline w i tr)) := by
   induction tr generalizing i with
   | nil => exact tendsto_const_nhds
@@ -235,7 +235,7 @@ private theorem offline_limit (hw : Tendsto W atTop (𝓝 w)) (i : Site) (tr : T
     obtain ⟨_, j⟩ := pair
     exact (distance_limit hw i j).add (ih j)
 
-private theorem cost_limit (hp : Tendsto P atTop (𝓝 p)) (hw : Tendsto W atTop (𝓝 w))
+theorem cost_limit (hp : Tendsto P atTop (𝓝 p)) (hw : Tendsto W atTop (𝓝 w))
     (h rs : List Site) :
     Tendsto (fun n => cost (P n) (W n) h rs) atTop (𝓝 (cost p w h rs)) := by
   induction rs generalizing h with

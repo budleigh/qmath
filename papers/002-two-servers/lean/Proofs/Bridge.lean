@@ -184,13 +184,13 @@ private theorem offline_nonneg (hw : ∀ j, 0 < w j) (i : Site) (tr : Trace) :
     · exact le_rfl
     · exact add_nonneg (hw i).le (hw j).le
 
-/-- For a lower speed bound (v), the same additive constant works for
-all potentials and initial configurations on this star. -/
-theorem feasible (P : Potential w) (hw : ∀ j, 0 < w j)
+/-- Keep the policy visible so the numerical estimates and the cost
+inequality refer to the same plan. -/
+theorem policy_bound (P : Potential w) (hw : ∀ j, 0 < w j)
     {v : ℝ} (hv : 0 < v) (hl : v ≤ P.speed) (i : Site) :
-    Feasible w (1 / v) i (2 * (∑ k, w k) / v + (∑ k, w k)) := by
+    ∀ tr, Serves tr → cost (P.policy i) w [] (tr.map Prod.fst) ≤
+      (1 / v) * Online.offline w i tr + (2 * (∑ k, w k) / v + (∑ k, w k)) := by
   have hs := hv.trans_le hl
-  refine ⟨P.policy i, P.valid hw hs i, ?_⟩
   intro tr ok
   have h1 : cost (P.policy i) w [] (tr.map Prod.fst) - (∑ k, w k) ≤
       (Online.offline w i tr + 2 * (∑ k, w k)) / P.speed := by
@@ -203,6 +203,13 @@ theorem feasible (P : Potential w) (hw : ∀ j, 0 < w j)
   rw [add_div] at h2
   rw [div_mul_eq_mul_div, one_mul]
   linarith only [h2]
+
+/-- For a lower speed bound (v), the same additive constant works for
+all potentials and initial configurations on this star. -/
+theorem feasible (P : Potential w) (hw : ∀ j, 0 < w j)
+    {v : ℝ} (hv : 0 < v) (hl : v ≤ P.speed) (i : Site) :
+    Feasible w (1 / v) i (2 * (∑ k, w k) / v + (∑ k, w k)) :=
+  ⟨P.policy i, P.valid hw (hv.trans_le hl) i, P.policy_bound hw hv hl i⟩
 
 end Potential
 
